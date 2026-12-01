@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GregorianDateTime, ImperialDateTime } from "imperial_calendar";
 import { drawCalendarSvg } from "calendar_svg";
 import { convertFromGregorian } from "../lib/conversion";
@@ -34,6 +34,41 @@ function buildNowState(): NowState {
   return { grdtLocal, imdt, grdtTimezone };
 }
 
+function Clock({ initialState, onCalendarChange }: { initialState: NowState; onCalendarChange: (state: NowState) => void }) {
+  const [nowState, setNowState] = useState(initialState);
+  const calendarKey = useRef(`${initialState.imdt.year}/${initialState.imdt.month}/${initialState.grdtTimezone}`);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const next = buildNowState();
+      setNowState(next);
+      const nextKey = `${next.imdt.year}/${next.imdt.month}/${next.grdtTimezone}`;
+      if (nextKey !== calendarKey.current) {
+        calendarKey.current = nextKey;
+        onCalendarChange(next);
+      }
+    }, 1000 / 60);
+    return () => window.clearInterval(timer);
+  }, [onCalendarChange]);
+
+  return (
+    <div className="time-grid">
+      <article className="time-card time-card--mars">
+        <div className="time-card__top"><span>火星 <span className="time-card__sub">帝國火星曆</span></span></div>
+        <p className="time-card__date">{`${nowState.imdt.year}年 ${nowState.imdt.month}月 ${nowState.imdt.day}日`}</p>
+        <p className="time-card__time">{`${pad(nowState.imdt.hour, 2)}:${pad(nowState.imdt.minute, 2)}:${pad(nowState.imdt.second, 2)}`}</p>
+        <div className="time-card__bottom"><span>高天原標準時</span><span>{nowState.imdt.timezone ?? "+00:00"}</span></div>
+      </article>
+      <article className="time-card time-card--earth">
+        <div className="time-card__top"><span>地球 <span className="time-card__sub">グレゴリオ曆</span></span></div>
+        <p className="time-card__date">{`${nowState.grdtLocal.year}年 ${nowState.grdtLocal.month}月 ${nowState.grdtLocal.day}日`}</p>
+        <p className="time-card__time">{`${pad(nowState.grdtLocal.hour, 2)}:${pad(nowState.grdtLocal.minute, 2)}:${pad(nowState.grdtLocal.second, 2)}`}</p>
+        <div className="time-card__bottom"><span>お使ひの端末の時刻</span><span>{nowState.grdtTimezone}</span></div>
+      </article>
+    </div>
+  );
+}
+
 export default function Home() {
   const [nowState, setNowState] = useState<NowState>(() => buildNowState());
   const [calendarSvg, setCalendarSvg] = useState<string>("");
@@ -42,13 +77,6 @@ export default function Home() {
 
   useEffect(() => {
     document.title = "帝國火星曆";
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNowState(buildNowState());
-    }, 1000 / 60);
-    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -95,20 +123,7 @@ export default function Home() {
         <div className="home-section-heading">
           <div><h2>現在の日時</h2></div>
         </div>
-        <div className="time-grid">
-          <article className="time-card time-card--mars">
-            <div className="time-card__top"><span>火星 <span className="time-card__sub">帝國火星曆</span></span></div>
-            <p className="time-card__date">{`${nowState.imdt.year}年 ${nowState.imdt.month}月 ${nowState.imdt.day}日`}</p>
-            <p className="time-card__time">{`${pad(nowState.imdt.hour, 2)}:${pad(nowState.imdt.minute, 2)}:${pad(nowState.imdt.second, 2)}`}</p>
-            <div className="time-card__bottom"><span>高天原標準時</span><span>{nowState.imdt.timezone ?? "+00:00"}</span></div>
-          </article>
-          <article className="time-card time-card--earth">
-            <div className="time-card__top"><span>地球 <span className="time-card__sub">グレゴリオ曆</span></span></div>
-            <p className="time-card__date">{`${nowState.grdtLocal.year}年 ${nowState.grdtLocal.month}月 ${nowState.grdtLocal.day}日`}</p>
-            <p className="time-card__time">{`${pad(nowState.grdtLocal.hour, 2)}:${pad(nowState.grdtLocal.minute, 2)}:${pad(nowState.grdtLocal.second, 2)}`}</p>
-            <div className="time-card__bottom"><span>お使ひの端末の時刻</span><span>{nowState.grdtTimezone}</span></div>
-          </article>
-        </div>
+        <Clock initialState={nowState} onCalendarChange={setNowState} />
         <div className="home-action"><p>ほかの日時を調べたいときは</p><Link to="/transform">日時を變換する <span aria-hidden="true">→</span></Link></div>
 
         <div className="home-section-heading home-calendar-heading">
@@ -118,11 +133,10 @@ export default function Home() {
         <div className="home-calendar">
           {calendarError && <div className="notification is-danger">{calendarError}</div>}
           {calendarLoading && <progress className="progress is-small is-primary" max="100" />}
-          {!calendarLoading && calendarSvg && (
+          {calendarSvg && (
             <div className="calendar-svg-wrapper" role="region" tabIndex={0} aria-label="七曜表" dangerouslySetInnerHTML={{ __html: calendarSvg }} />
           )}
         </div>
-        <footer className="home-footer"><span>帝國火星曆</span></footer>
       </div>
     </section>
   );
