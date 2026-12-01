@@ -71,6 +71,10 @@ export default function CalendarPage() {
   return (
     <section className="section">
       <div className="container">
+        <header className="page-heading">
+          <h1>帝國火星曆の七曜表</h1>
+          <p>帝國火星曆の年月を指定してグレゴリオ曆の日附と對照します。</p>
+        </header>
         <form className="box" onSubmit={handleSubmit}>
           <h2 className="title is-5">帝國火星曆 七曜表</h2>
           <div className="calendar-form">
@@ -142,7 +146,7 @@ export default function CalendarPage() {
         {error && <div className="notification is-danger">{error}</div>}
         {loading && <progress className="progress is-small is-primary" max="100" />}
         {!loading && svgMarkup && (
-          <div className="box calendar-svg-wrapper" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+          <div className="box calendar-svg-wrapper" tabIndex={0} aria-label="七曜表" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
         )}
       </div>
     </section>

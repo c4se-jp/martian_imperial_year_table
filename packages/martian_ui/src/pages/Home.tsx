@@ -3,6 +3,7 @@ import { GregorianDateTime, ImperialDateTime } from "imperial_calendar";
 import { drawCalendarSvg } from "calendar_svg";
 import { convertFromGregorian } from "../lib/conversion";
 import { getBrowserGregorian } from "../lib/date";
+import { Link } from "react-router-dom";
 
 type NowState = {
   grdtLocal: GregorianDateTime;
@@ -12,14 +13,6 @@ type NowState = {
 
 function pad(num: number, length: number): string {
   return num.toString().padStart(length, "0");
-}
-
-function formatGregorian(grdt: GregorianDateTime, label: string): string {
-  return `${pad(grdt.year, 4)}-${pad(grdt.month, 2)}-${pad(grdt.day, 2)} ${pad(grdt.hour, 2)}:${pad(grdt.minute, 2)}:${pad(grdt.second, 2)} (${label})`;
-}
-
-function formatImperial(imdt: NowState["imdt"]): string {
-  return `${pad(imdt.year, 4)}-${pad(imdt.month, 2)}-${pad(imdt.day, 2)} ${pad(imdt.hour, 2)}:${pad(imdt.minute, 2)}:${pad(imdt.second, 2)} (${imdt.timezone ?? "+00:00"})`;
 }
 
 function buildNowState(): NowState {
@@ -85,31 +78,51 @@ export default function Home() {
   }, [nowState.imdt.year, nowState.imdt.month, nowState.grdtTimezone]);
 
   return (
-    <section className="section">
-      <div className="container">
-        <div className="box">
-          <h2 className="title is-5">現在の日時</h2>
-          <div className="content">
-            <p>
-              <span className="has-text-grey">グレゴリオ曆 ({nowState.grdtTimezone})</span>
-              <br />
-              <strong>{formatGregorian(nowState.grdtLocal, nowState.grdtTimezone)}</strong>
-            </p>
-            <p>
-              <span className="has-text-grey">帝國火星曆 (+00:00)</span>
-              <br />
-              <strong>{formatImperial(nowState.imdt)}</strong>
-            </p>
+    <section className="section home">
+      <div className="container home-container">
+        <header className="home-intro">
+          <div>
+            <p className="eyebrow"><span className="eyebrow-dot" /> 帝國火星曆</p>
+            <h1>地球と火星の日時</h1>
+            <p className="home-intro__description">グレゴリオ曆と帝國火星曆の日時を表示します。</p>
+            <Link className="home-intro__link" to="/description">帝國火星曆に就て <span aria-hidden="true">↗</span></Link>
           </div>
+          <div className="planet" aria-hidden="true">
+            <img src={`${import.meta.env.BASE_URL}img/mars-illustration.svg`} alt="" />
+          </div>
+        </header>
+
+        <div className="home-section-heading">
+          <div><h2>現在の日時</h2></div>
         </div>
-        <div className="box">
-          <h2 className="title is-5">七曜表</h2>
+        <div className="time-grid">
+          <article className="time-card time-card--mars">
+            <div className="time-card__top"><span>火星 <span className="time-card__sub">帝國火星曆</span></span></div>
+            <p className="time-card__date">{`${nowState.imdt.year}年 ${nowState.imdt.month}月 ${nowState.imdt.day}日`}</p>
+            <p className="time-card__time">{`${pad(nowState.imdt.hour, 2)}:${pad(nowState.imdt.minute, 2)}:${pad(nowState.imdt.second, 2)}`}</p>
+            <div className="time-card__bottom"><span>高天原標準時</span><span>{nowState.imdt.timezone ?? "+00:00"}</span></div>
+          </article>
+          <article className="time-card time-card--earth">
+            <div className="time-card__top"><span>地球 <span className="time-card__sub">グレゴリオ曆</span></span></div>
+            <p className="time-card__date">{`${nowState.grdtLocal.year}年 ${nowState.grdtLocal.month}月 ${nowState.grdtLocal.day}日`}</p>
+            <p className="time-card__time">{`${pad(nowState.grdtLocal.hour, 2)}:${pad(nowState.grdtLocal.minute, 2)}:${pad(nowState.grdtLocal.second, 2)}`}</p>
+            <div className="time-card__bottom"><span>お使ひの端末の時刻</span><span>{nowState.grdtTimezone}</span></div>
+          </article>
+        </div>
+        <div className="home-action"><p>ほかの日時を調べたいときは</p><Link to="/transform">日時を變換する <span aria-hidden="true">→</span></Link></div>
+
+        <div className="home-section-heading home-calendar-heading">
+          <div><h2>今月の七曜表</h2><p className="home-section-description">帝國火星曆とグレゴリオ曆の日附を對照します。</p></div>
+          <Link className="text-link" to="/calendar">ほかの月を見る <span aria-hidden="true">→</span></Link>
+        </div>
+        <div className="home-calendar">
           {calendarError && <div className="notification is-danger">{calendarError}</div>}
           {calendarLoading && <progress className="progress is-small is-primary" max="100" />}
           {!calendarLoading && calendarSvg && (
-            <div className="calendar-svg-wrapper" dangerouslySetInnerHTML={{ __html: calendarSvg }} />
+            <div className="calendar-svg-wrapper" tabIndex={0} aria-label="七曜表" dangerouslySetInnerHTML={{ __html: calendarSvg }} />
           )}
         </div>
+        <footer className="home-footer"><span>帝國火星曆</span></footer>
       </div>
     </section>
   );

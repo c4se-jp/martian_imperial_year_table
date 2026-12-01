@@ -340,6 +340,10 @@ export default function TransformPage() {
   return (
     <section className="section">
       <div className="container">
+        <header className="page-heading">
+          <h1>日時の變換</h1>
+          <p>グレゴリオ曆又は帝國火星曆の日時を入力して換算します。</p>
+        </header>
         <div className="box">
           <div className="level">
             <div className="level-left">
