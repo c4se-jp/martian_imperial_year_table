@@ -1,0 +1,165 @@
+terraform {
+  required_version = ">= 1.8.0, < 2.0.0"
+
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 7.0"
+    }
+  }
+
+  backend "gcs" {}
+}
+
+provider "google" {
+  project = var.project_id
+  region  = var.region
+}
+
+variable "project_id" {
+  type = string
+}
+
+variable "region" {
+  type    = string
+  default = "asia-northeast1"
+}
+
+variable "api_image" {
+  type        = string
+  description = "Artifact Registry に公開したイメージの digest"
+
+  validation {
+    condition     = can(regex("@sha256:[0-9a-f]{64}$", var.api_image))
+    error_message = "api_image は sha256 digest で指定してください。"
+  }
+}
+
+variable "site_hostname" {
+  type = string
+}
+
+variable "notification_email" {
+  type = string
+}
+
+resource "google_artifact_registry_repository" "api" {
+  location      = var.region
+  repository_id = "martian-api"
+  format        = "DOCKER"
+}
+
+resource "google_service_account" "api" {
+  account_id   = "martian-api"
+  display_name = "Martian API"
+}
+
+resource "google_cloud_run_v2_service" "api" {
+  name                = "martian-api"
+  location            = var.region
+  deletion_protection = true
+  ingress             = "INGRESS_TRAFFIC_ALL"
+
+  template {
+    service_account                  = google_service_account.api.email
+    max_instance_request_concurrency = 20
+    timeout                          = "30s"
+
+    scaling {
+      min_instance_count = 0
+      max_instance_count = 2
+    }
+
+    containers {
+      image = var.api_image
+      resources {
+        limits = {
+          cpu    = "1"
+          memory = "512Mi"
+        }
+        cpu_idle = true
+      }
+    }
+  }
+}
+
+resource "google_cloud_run_v2_service_iam_member" "public" {
+  project  = var.project_id
+  location = var.region
+  name     = google_cloud_run_v2_service.api.name
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}
+
+resource "google_monitoring_notification_channel" "email" {
+  display_name = "Martian site email"
+  type         = "email"
+  labels = {
+    email_address = var.notification_email
+  }
+}
+
+locals {
+  uptime_checks = {
+    ui = {
+      path    = "/"
+      content = "<html"
+    }
+    api = {
+      path    = "/api/imperial-datetime/current"
+      content = "imperialDateTimeFormatted"
+    }
+  }
+}
+
+resource "google_monitoring_uptime_check_config" "site" {
+  for_each     = local.uptime_checks
+  display_name = "martian-${each.key}"
+  timeout      = "30s"
+  period       = "300s"
+
+  http_check {
+    path         = each.value.path
+    port         = 443
+    use_ssl      = true
+    validate_ssl = true
+  }
+  monitored_resource {
+    type = "uptime_url"
+    labels = {
+      project_id = var.project_id
+      host       = var.site_hostname
+    }
+  }
+  content_matchers {
+    content = each.value.content
+    matcher = "CONTAINS_STRING"
+  }
+}
+
+resource "google_monitoring_alert_policy" "uptime" {
+  for_each              = google_monitoring_uptime_check_config.site
+  display_name          = "Martian ${each.key} uptime failure"
+  combiner              = "OR"
+  notification_channels = [google_monitoring_notification_channel.email.name]
+
+  conditions {
+    display_name = "Uptime check failed"
+    condition_threshold {
+      filter          = "resource.type=\"uptime_url\" AND metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.label.check_id=\"${each.value.uptime_check_id}\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 1
+      duration        = "300s"
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_NEXT_OLDER"
+        cross_series_reducer = "REDUCE_COUNT_FALSE"
+        group_by_fields      = ["resource.label.host"]
+      }
+    }
+  }
+}
+
+output "api_url" {
+  value = google_cloud_run_v2_service.api.uri
+}
