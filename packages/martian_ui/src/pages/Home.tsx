@@ -119,7 +119,7 @@ export default function Home() {
           {calendarError && <div className="notification is-danger">{calendarError}</div>}
           {calendarLoading && <progress className="progress is-small is-primary" max="100" />}
           {!calendarLoading && calendarSvg && (
-            <div className="calendar-svg-wrapper" tabIndex={0} aria-label="七曜表" dangerouslySetInnerHTML={{ __html: calendarSvg }} />
+            <div className="calendar-svg-wrapper" role="region" tabIndex={0} aria-label="七曜表" dangerouslySetInnerHTML={{ __html: calendarSvg }} />
           )}
         </div>
         <footer className="home-footer"><span>帝國火星曆</span></footer>
