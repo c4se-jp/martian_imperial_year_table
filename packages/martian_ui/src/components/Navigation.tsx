@@ -77,7 +77,7 @@ export default function Navigation({
             />
             <div>
               <p className="title is-5">帝國火星曆</p>
-              <p className="subtitle is-7">Martian Imperial Year Table</p>
+              <p className="subtitle is-7">火星と地球をつなぐ曆</p>
             </div>
           </Link>
         </div>
