@@ -6,3 +6,6 @@ dist
 node_modules
 src/**/*.d.ts
 src/**/*.js
+xcuserdata/
+*.xcodeproj/project.xcworkspace/
+macos/MartianImperialCalendar/Resources/
