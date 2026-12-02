@@ -8,6 +8,8 @@ Dock と Finder の icon は Web 版の `packages/martian_ui/public/favicon.png`
 
 現在日時は高天原標準時（`+00:00`）。變換畫面では兩曆の固定オフセットを指定する。七曜表は未實裝。
 
+起動中はメニューバーに火星曆の日時を表示する。クリックすると完全な日時の確認・コピーと變換 window を開く操作ができる。非表示にした場合は、application menu の「メニューバーに現在日時を表示」で再表示できる。macOS の空き領域によつては system が項目を隱す場合がある。
+
 Xcode の Test navigator 又は Product > Test（⌘U）で Swift の單體テストと UI テストを實行できる。UI テストはアプリを起動し、マウスとキーボードを操作する。
 
 bridge の Web 版との照合は `npx vitest run --config macos/vite.config.ts macos/bridge.test.ts` で行ふ。JavaScriptCore 上の補助檢查は、Xcode で build 後、生成された app の `Contents/Resources/calendar-bridge.js` を引數に `swift macos/test-bridge.swift` を實行する。

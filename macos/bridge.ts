@@ -1,8 +1,4 @@
-import {
-  GregorianDateTime,
-  ImperialDateTime,
-  ImperialYearMonth,
-} from "../packages/imperial_calendar/src";
+import { GregorianDateTime, ImperialDateTime, ImperialYearMonth } from "../packages/imperial_calendar/src";
 import { convertFromGregorian, convertFromImperial } from "../packages/martian_ui/src/lib/conversion";
 
 type Fields = {
@@ -40,27 +36,39 @@ function result(fields: Fields, direction: "gregorian" | "imperial", targetTimez
   try {
     validate(fields, direction === "imperial");
   } catch (error) {
-    throw new Error(`${direction === "imperial" ? "帝國火星曆" : "グレゴリオ曆"}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `${direction === "imperial" ? "帝國火星曆" : "グレゴリオ曆"}: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
   try {
     validate({ ...fields, timezone: targetTimezone }, direction === "imperial");
   } catch (error) {
-    throw new Error(`${direction === "imperial" ? "グレゴリオ曆" : "帝國火星曆"}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `${direction === "imperial" ? "グレゴリオ曆" : "帝國火星曆"}: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
   const { year, month, day, hour, minute, second, timezone } = fields;
-  const converted = direction === "gregorian"
-    ? convertFromGregorian(new GregorianDateTime(year, month, day, hour, minute, second, 0, timezone), targetTimezone)
-    : convertFromImperial(new ImperialDateTime(year, month, day, hour, minute, second, timezone), targetTimezone);
+  const converted =
+    direction === "gregorian"
+      ? convertFromGregorian(new GregorianDateTime(year, month, day, hour, minute, second, 0, timezone), targetTimezone)
+      : convertFromImperial(new ImperialDateTime(year, month, day, hour, minute, second, timezone), targetTimezone);
   return { gregorian: converted.grdt, imperial: converted.imdt };
 }
 
 function now(milliseconds: number) {
   const date = new Date(milliseconds);
   const grdt = new GregorianDateTime(
-    date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(),
-    date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds(), date.getUTCMilliseconds(), "+00:00",
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+    date.getUTCMilliseconds(),
+    "+00:00",
   );
-  return convertFromGregorian(grdt, "+00:00").imdt;
+  const imdt = convertFromGregorian(grdt, "+00:00").imdt;
+  return { ...imdt, weekday: imdt.weekday };
 }
 
 globalThis.martianBridge = {
