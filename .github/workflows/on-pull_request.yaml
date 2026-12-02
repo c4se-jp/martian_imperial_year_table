@@ -38,6 +38,40 @@ jobs:
       - name: CDKをtestする
         run: npm test --prefix cdk
 
+  test-macos:
+    permissions:
+      contents: read
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node.jsを使ふ
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: npm
+          node-version: 26
+
+      - name: 依存するlibraryを入れる
+        run: npm ci
+
+      - name: 變換bridgeをtestする
+        run: npx vitest run --config macos/vite.config.ts macos/bridge.test.ts
+
+      - name: macOS applicationをtestする
+        run: >-
+          xcodebuild test
+          -project macos/MartianImperialCalendar.xcodeproj
+          -scheme MartianImperialCalendar
+          -destination 'platform=macOS'
+          CODE_SIGN_IDENTITY=-
+
   lint-swift:
     permissions:
       contents: read
