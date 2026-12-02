@@ -9,6 +9,7 @@ struct CalendarFields: Codable {
     var minute: Int
     var second: Int
     var timezone: String
+    var weekday: Int?
 
     var formatted: String {
         String(
@@ -20,6 +21,12 @@ struct CalendarFields: Codable {
         String(
             format: "%04d-%02d-%02dT%02d:%02d:%02d%@", year, month, day, hour, minute, second,
             timezone)
+    }
+
+    var menuBarText: String {
+        let weekdays = ["日", "月", "火", "水", "木", "金", "土"]
+        guard let weekday, weekdays.indices.contains(weekday) else { return "火星曆 --" }
+        return String(format: "%d月%d日 (%@) %d:%02d", month, day, weekdays[weekday], hour, minute)
     }
 }
 

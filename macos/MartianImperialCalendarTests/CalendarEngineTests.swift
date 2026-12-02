@@ -53,7 +53,20 @@ final class CalendarEngineTests: XCTestCase {
 
     func testCurrentTimeUsesGivenInstantAndStandardTimezone() throws {
         let instant = Date(timeIntervalSince1970: 1_767_193_200)
-        XCTAssertEqual(try engine.now(at: instant).iso, mars.iso)
+        let current = try engine.now(at: instant)
+        XCTAssertEqual(current.iso, mars.iso)
+        XCTAssertEqual(current.weekday, 6)
+        XCTAssertEqual(current.menuBarText, "17月28日 (土) 7:04")
+    }
+
+    func testSharedClockRefreshesFromActualInstant() throws {
+        let clock = CurrentClock()
+        clock.refresh(at: Date(timeIntervalSince1970: 1_767_193_200))
+        XCTAssertNil(clock.error)
+        XCTAssertEqual(clock.current?.menuBarText, "17月28日 (土) 7:04")
+        clock.refresh(at: Date(timeIntervalSince1970: 1_767_193_260))
+        let later = try engine.now(at: Date(timeIntervalSince1970: 1_767_193_260))
+        XCTAssertEqual(clock.current?.iso, later.iso)
     }
 
     func testInvalidDatesAndOffsetsAreReported() throws {

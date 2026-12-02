@@ -43,15 +43,12 @@ private func copy(_ value: String) -> Bool {
 }
 
 struct ContentView: View {
-    @State private var engine: CalendarEngine?
-    @State private var current: CalendarFields?
+    @EnvironmentObject private var clock: CurrentClock
     @State private var gregorian = DateForm()
     @State private var imperial = DateForm()
     @State private var result: CalendarConversion?
     @State private var error: String?
-    @State private var clockError: String?
     @State private var copyError: String?
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         GeometryReader { geometry in
@@ -60,14 +57,15 @@ struct ContentView: View {
                     Text("帝國火星曆").font(.largeTitle)
                     GroupBox("現在の帝國火星曆（高天原標準時）") {
                         HStack {
-                            Text(current?.formatted ?? "讀込中…").monospacedDigit().textSelection(
-                                .enabled)
+                            Text(clock.current?.formatted ?? "讀込中…").monospacedDigit()
+                                .textSelection(
+                                    .enabled)
                             Spacer()
-                            Button("コピー") { if let current { copyValue(current.formatted) } }
-                                .disabled(current == nil)
+                            Button("コピー") { clock.copyCurrent() }
+                                .disabled(clock.current == nil)
                                 .accessibilityLabel("現在の帝國火星曆をコピー")
                         }.padding(4)
-                        if let clockError {
+                        if let clockError = clock.error ?? clock.copyError {
                             Text(clockError).foregroundStyle(.red).textSelection(.enabled)
                         }
                     }
@@ -100,7 +98,6 @@ struct ContentView: View {
         }
         .frame(minWidth: 380, minHeight: 400)
         .onAppear(perform: start)
-        .onReceive(timer) { _ in updateClock() }
     }
 
     private var conversionForms: some View {
@@ -150,10 +147,7 @@ struct ContentView: View {
     }
 
     private func start() {
-        guard engine == nil else { return }
-        do {
-            engine = try CalendarEngine()
-            updateClock()
+        if gregorian.year.isEmpty {
             let date = Date()
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = .current
@@ -168,25 +162,14 @@ struct ContentView: View {
                     hour: parts.hour!, minute: parts.minute!, second: parts.second!,
                     timezone: timezone))
             convert(direction: "gregorian")
-        } catch {
-            clockError = error.localizedDescription
-        }
-    }
-
-    private func updateClock() {
-        guard let engine else { return }
-        do {
-            current = try engine.now()
-            clockError = nil
-        } catch {
-            current = nil
-            clockError = error.localizedDescription
         }
     }
 
     private func convert(direction: String) {
         do {
-            guard let engine else { throw CalendarError(message: "變換プログラムを讀み込めません") }
+            guard let engine = clock.engine else {
+                throw CalendarError(message: clock.error ?? "變換プログラムを讀み込めません")
+            }
             let source: CalendarFields
             do {
                 source = try (direction == "gregorian" ? gregorian : imperial).fields()

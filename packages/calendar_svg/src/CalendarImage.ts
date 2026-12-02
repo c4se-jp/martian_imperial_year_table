@@ -228,7 +228,7 @@ export class CalendarImage {
     const lineX = seconds * CalendarImage.SIZE_DAY_SQUARE;
     const monthDays = ImperialYearMonthDays(this.imdt);
     if (imdt.month === this.imdt.month) {
-      const column = (imdt.day - 1) % 7;
+      const column = imdt.weekday;
       const row = Math.floor((imdt.day - 1) / 7);
       const x = CalendarImage.WIDTH_LEFT_SPACE + lineX + CalendarImage.SIZE_DAY_SQUARE * column;
       const yBase =
@@ -283,7 +283,7 @@ export class CalendarImage {
           showMonthDay,
         );
       } else {
-        const column = (imdt.day - 1) % 7;
+        const column = imdt.weekday;
         const row = Math.floor((imdt.day - 1) / 7);
         const x = CalendarImage.WIDTH_LEFT_SPACE + lineX + 1 + CalendarImage.SIZE_DAY_SQUARE * column;
         this.drawText(
@@ -334,14 +334,14 @@ export class CalendarImage {
       const imdt = this.imdt.copy();
       imdt.day = day;
       let color: string;
-      if (imdt.holiday !== null || day % 7 === 1) {
+      if (imdt.holiday !== null || imdt.weekday === 0) {
         color = CalendarImage.RED;
-      } else if (day % 7 === 0) {
+      } else if (imdt.weekday === 6) {
         color = CalendarImage.BLUE;
       } else {
         color = CalendarImage.BLACK;
       }
-      const column = (day - 1) % 7;
+      const column = imdt.weekday;
       const row = Math.floor((day - 1) / 7);
       const x = CalendarImage.WIDTH_LEFT_SPACE + 1 + CalendarImage.SIZE_DAY_SQUARE * column;
       const y =
