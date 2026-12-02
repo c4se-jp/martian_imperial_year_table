@@ -1,7 +1,17 @@
+import AppKit
 import Foundation
 import XCTest
 
 @testable import MartianImperialCalendar
+
+final class ApplicationIconTests: XCTestCase {
+    func testAppBundleContainsReadableIcon() throws {
+        XCTAssertEqual(
+            Bundle.main.object(forInfoDictionaryKey: "CFBundleIconFile") as? String, "AppIcon")
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "AppIcon", withExtension: "icns"))
+        XCTAssertNotNil(NSImage(contentsOf: url))
+    }
+}
 
 final class CalendarEngineTests: XCTestCase {
     private var engine: CalendarEngine!
