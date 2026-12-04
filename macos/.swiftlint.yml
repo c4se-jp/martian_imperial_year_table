@@ -1,0 +1,5 @@
+---
+opening_brace:
+  ignore_multiline_function_signatures: true
+trailing_comma:
+  mandatory_comma: true

@@ -125,6 +125,11 @@ export class ImperialDateTime {
     return IMPERIAL_MONTH_NAMES[this.month - 1];
   }
 
+  // 各月の1日は日曜日。七曜表の列と同じく日曜日を0とする。
+  get weekday(): number {
+    return (this.day - 1) % 7;
+  }
+
   get offset(): number {
     if (isNaive(this.timezone)) {
       throw new Error(`This is naive: ${JSON.stringify(this)}`);

@@ -11,3 +11,6 @@ src/**/*.js
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+xcuserdata/
+*.xcodeproj/project.xcworkspace/
+macos/MartianImperialCalendar/Resources/

@@ -17,6 +17,20 @@ const buildImperial = (data: ImperialDateTimeInit) =>
   new ImperialDateTime(data.year, data.month, data.day, data.hour, data.minute, data.second, data.timezone);
 
 describe("ImperialDateTime", () => {
+  it("曜日は毎月1日が日曜日で、8日に繰り返す", () => {
+    const date = buildImperial({ year: 1428, month: 17, day: 1, hour: 0, minute: 0, second: 0, timezone: "+00:00" });
+    expect(date.weekday).toBe(0);
+    date.day = 7;
+    expect(date.weekday).toBe(6);
+    date.day = 8;
+    expect(date.weekday).toBe(0);
+    date.day = 28;
+    expect(date.weekday).toBe(6);
+    date.month = 18;
+    date.day = 1;
+    expect(date.weekday).toBe(0);
+  });
+
   describe("等値性", () => {
     it("等値性", () => {
       expect(buildImperial({ year: 1, month: 2, day: 3, hour: 4, minute: 5, second: 6, timezone: "+00:00" })).toEqual(

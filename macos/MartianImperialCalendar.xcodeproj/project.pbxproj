@@ -1,0 +1,292 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A10000000000000000000001 /* MartianImperialCalendarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* MartianImperialCalendarApp.swift */; };
+		A10000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* ContentView.swift */; };
+		A10000000000000000000003 /* CalendarEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* CalendarEngine.swift */; };
+		A10000000000000000000004 /* CalendarEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* CalendarEngineTests.swift */; };
+		A10000000000000000000005 /* ConversionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* ConversionUITests.swift */; };
+		A20000000000000000000001 /* MartianImperialCalendarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MartianImperialCalendarApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* MartianImperialCalendar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MartianImperialCalendar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000004 /* CalendarEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarEngine.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* CalendarEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarEngineTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000006 /* MartianImperialCalendarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MartianImperialCalendarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000007 /* ConversionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionUITests.swift; sourceTree = "<group>"; };
+		A20000000000000000000008 /* MartianImperialCalendarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MartianImperialCalendarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A30000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A30000000000000000000002 /* MartianImperialCalendar */,
+				A30000000000000000000004 /* MartianImperialCalendarTests */,
+				A30000000000000000000005 /* MartianImperialCalendarUITests */,
+				A30000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A30000000000000000000002 /* MartianImperialCalendar */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* MartianImperialCalendarApp.swift */,
+				A20000000000000000000002 /* ContentView.swift */,
+				A20000000000000000000004 /* CalendarEngine.swift */,
+			);
+			path = MartianImperialCalendar;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (A20000000000000000000003 /* MartianImperialCalendar.app */, A20000000000000000000006 /* MartianImperialCalendarTests.xctest */, A20000000000000000000008 /* MartianImperialCalendarUITests.xctest */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000004 /* MartianImperialCalendarTests */ = {
+			isa = PBXGroup;
+			children = (A20000000000000000000005 /* CalendarEngineTests.swift */,);
+			path = MartianImperialCalendarTests;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000005 /* MartianImperialCalendarUITests */ = {
+			isa = PBXGroup;
+			children = (A20000000000000000000007 /* ConversionUITests.swift */,);
+			path = MartianImperialCalendarUITests;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* MartianImperialCalendarApp.swift in Sources */,
+				A10000000000000000000002 /* ContentView.swift in Sources */,
+				A10000000000000000000003 /* CalendarEngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000000000000000000003 /* Test Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000004 /* CalendarEngineTests.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000000000000000000004 /* UI Test Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000005 /* ConversionUITests.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A50000000000000000000003 /* MartianImperialCalendarUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000000000000000000004;
+			buildPhases = (A40000000000000000000004 /* UI Test Sources */,);
+			buildRules = ();
+			dependencies = (A90000000000000000000001 /* PBXTargetDependency */,);
+			name = MartianImperialCalendarUITests;
+			productName = MartianImperialCalendarUITests;
+			productReference = A20000000000000000000008 /* MartianImperialCalendarUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		A50000000000000000000002 /* MartianImperialCalendarTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000000000000000000003;
+			buildPhases = (A40000000000000000000003 /* Test Sources */,);
+			buildRules = ();
+			dependencies = (A90000000000000000000001 /* PBXTargetDependency */,);
+			name = MartianImperialCalendarTests;
+			productName = MartianImperialCalendarTests;
+			productReference = A20000000000000000000006 /* MartianImperialCalendarTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A90000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000001 /* MartianImperialCalendar */;
+			targetProxy = A90000000000000000000002 /* PBXContainerItemProxy */;
+		};
+		A90000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A60000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A50000000000000000000001;
+			remoteInfo = MartianImperialCalendar;
+		};
+		A50000000000000000000001 /* MartianImperialCalendar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000000000000000000002;
+			buildPhases = (A40000000000000000000002 /* Bundle calendar JavaScript */, A40000000000000000000005 /* Build app icon */, A40000000000000000000001 /* Sources */,);
+			buildRules = ();
+			dependencies = ();
+			name = MartianImperialCalendar;
+			productName = MartianImperialCalendar;
+			productReference = A20000000000000000000003 /* MartianImperialCalendar.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A40000000000000000000002 /* Bundle calendar JavaScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			name = "Bundle calendar JavaScript";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nexport PATH=\"$HOME/.asdf/shims:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncd \"$SRCROOT/..\"\nif [ ! -f node_modules/vite/bin/vite.js ]; then\n  echo 'error: npm dependencies missing; run npm ci in the repository root' >&2\n  exit 1\nfi\nexport MARTIAN_BUNDLE_DIR=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nnode node_modules/vite/bin/vite.js build --config macos/vite.config.ts\n";
+		};
+		A40000000000000000000005 /* Build app icon */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(SRCROOT)/build-app-icon.sh", "$(SRCROOT)/../packages/martian_ui/public/favicon.png",);
+			name = "Build app icon";
+			outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/AppIcon.icns",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/build-app-icon.sh\"\n";
+		};
+		A60000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1620;
+				TargetAttributes = {
+					A50000000000000000000001 = { CreatedOnToolsVersion = 16.2; };
+					A50000000000000000000002 = { CreatedOnToolsVersion = 16.2; TestTargetID = A50000000000000000000001; };
+					A50000000000000000000003 = { CreatedOnToolsVersion = 16.2; TestTargetID = A50000000000000000000001; };
+				};
+			};
+			buildConfigurationList = A80000000000000000000001;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ja;
+			hasScannedForEncodings = 0;
+			knownRegions = (ja, Base,);
+			mainGroup = A30000000000000000000001;
+			productRefGroup = A30000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A50000000000000000000001 /* MartianImperialCalendar */, A50000000000000000000002 /* MartianImperialCalendarTests */, A50000000000000000000003 /* MartianImperialCalendarUITests */,);
+		};
+		A70000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.6;
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A70000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				MACOSX_DEPLOYMENT_TARGET = 14.6;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		A70000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MartianImperialCalendar/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "帝國火星曆";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.MartianImperialCalendar";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A70000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MartianImperialCalendar/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "帝國火星曆";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.MartianImperialCalendar";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A70000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "local.MartianImperialCalendarTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MartianImperialCalendar.app/Contents/MacOS/MartianImperialCalendar";
+			};
+			name = Debug;
+		};
+		A70000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "local.MartianImperialCalendarTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MartianImperialCalendar.app/Contents/MacOS/MartianImperialCalendar";
+			};
+			name = Release;
+		};
+		A70000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "local.MartianImperialCalendarUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = MartianImperialCalendar;
+			};
+			name = Debug;
+		};
+		A70000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "local.MartianImperialCalendarUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = MartianImperialCalendar;
+			};
+			name = Release;
+		};
+		A80000000000000000000004 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A70000000000000000000007 /* Debug */, A70000000000000000000008 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A80000000000000000000003 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A70000000000000000000005 /* Debug */, A70000000000000000000006 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A80000000000000000000001 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A70000000000000000000001 /* Debug */, A70000000000000000000002 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A80000000000000000000002 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A70000000000000000000003 /* Debug */, A70000000000000000000004 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = A60000000000000000000001 /* Project object */;
+}
