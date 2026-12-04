@@ -1,0 +1,8 @@
+.git
+.terraform
+node_modules
+dist
+cdk
+martian_imperial_year_table_py
+**/node_modules
+**/dist
