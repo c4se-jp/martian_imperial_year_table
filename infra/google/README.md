@@ -10,7 +10,7 @@ Firebase Hosting から Cloud Run の `martian-api` へ `/api/**`、`/graphql`�
 Firebase Hosting を通らないアクセスも可能です。現行 API Gateway の流量制限と
 同等の制限はありません。最大インスタンス數は課金上限ではありません。
 
-`firebase.json` のリージョンは `asia-northeast1` に固定されてゐます。
+リポジトリ直下の `firebase.json` のリージョンは `asia-northeast1` に固定されてゐます。
 OpenTofu の `region` を變更する場合は同時に變更してください。
 
 ## 初期設定と試行
@@ -23,7 +23,7 @@ OpenTofu の `region` を變更する場合は同時に變更してください�
    でリポジトリを作成できます。target は初回の準備にのみ使ひます。
 5. `Dockerfile.google` をリポジトリのルートからビルドして公開し、實際の
    イメージ digest を設定して `tofu plan` と `tofu apply` を實行します。
-6. ルートで `npm ci && npm run build` を實行し、このディレクトリから
+6. ルートで `npm ci && npm run build` を實行し、同じディレクトリから
    `firebase deploy --only hosting --project PROJECT_ID` を實行します。
 
 メール通知先の確認、ブラウザー畫面、REST、GraphQL、ChatGPT と Claude による
