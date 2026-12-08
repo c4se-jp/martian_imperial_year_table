@@ -115,6 +115,7 @@ jobs:
         env:
           TF_VAR_api_image: ${{ steps.image.outputs.ref }}
           TF_VAR_notification_email: ${{ secrets.MONITORING_NOTIFICATION_EMAIL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           tofu init -input=false -lockfile=readonly \
@@ -127,7 +128,6 @@ jobs:
 
       - name: Firebase Hostingをデプロイする
         run: |
-          sh scripts/check-deploy-head.sh
           npx --yes firebase-tools@15.38.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive
 
       - name: 本番を確認する
@@ -143,6 +143,17 @@ jobs:
             jq -e '.data.__typename == "Query"' > /dev/null
           curl --fail --silent --show-error -H 'Content-Type: application/json' \
             -H 'Accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"deployment-check","version":"1"}}}' \
+            https://martian-imperial-year-table.c4se.jp/mcp |
+            sed -n 's/^data: //p' | jq -e '.id == 1 and (.result.protocolVersion | type == "string")' > /dev/null
+          curl --fail --silent --show-error -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
             https://martian-imperial-year-table.c4se.jp/mcp |
-            grep -q '"tools"'
+            sed -n 's/^data: //p' | jq -e '.id == 1 and (.result.tools | type == "array" and length > 0)' > /dev/null
+
+      - name: 失敗時の對應を表示する
+        if: failure()
+        run: |
+          echo "::error::デプロイ失敗。Cloud Run と Hosting の版本、本番動作、workflow ログを確認してください。"
+          echo "自動ロールバックは行ひません。必要なら README の手順で復舊してください。" >> "$GITHUB_STEP_SUMMARY"

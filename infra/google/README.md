@@ -47,7 +47,10 @@ PR では OpenTofu の format・validate と plan 檢査の test を實行しま
 本番への plan は認證後の deploy job で作成し、Cloud Run の image 更新以外の
 資源變更を檢出すると停止します。インフラ變更は別途 plan をレビューして手動適用します。
 自動デプロイは API を更新してから Hosting を更新し、最後に UI・REST・GraphQL を確認します。
-途中失敗時は兩者のバージョンが異なる場合があるので、ログと本番を確認してください。
+API と UI は互換性を保つて更新してください。API 更新を開始した後に新しい commit が
+push されても、同じ run は Hosting まで進みます。途中失敗時は兩者のバージョンが
+異なる場合があり、GitHub の失敗通知とログを確認して手動で復舊してください。
+自動ロールバックはしません。GitHub の通知を有効にしてください。
 GitHub Actions は pending run を直列化しますが、古い pending run が置き換はる場合があります。
 
 ## 手動デプロイ

@@ -5,11 +5,11 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-function check(changes) {
+function check(changes, drift = []) {
   const dir = mkdtempSync(path.join(tmpdir(), "deploy-plan-"));
   try {
     const file = path.join(dir, "plan.json");
-    writeFileSync(file, JSON.stringify({ complete: true, resource_changes: changes }));
+    writeFileSync(file, JSON.stringify({ complete: true, resource_changes: changes, resource_drift: drift }));
     return spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", file]).status;
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -37,4 +37,17 @@ test("他の資源や設定の變更を拒否する", () => {
   const unknown = change("google_cloud_run_v2_service.api", service("old"), service("new"));
   unknown.change.after_unknown = { template: [{ timeout: true }] };
   assert.notEqual(check([unknown]), 0);
+  unknown.change.after_unknown = { template: [{ containers: [{ env: true }] }] };
+  assert.notEqual(check([unknown]), 0);
+  unknown.change.after_unknown = { labels: true };
+  assert.notEqual(check([unknown]), 0);
+});
+
+test("data read と computed・空値正規化だけの drift を許可する", () => {
+  const read = { mode: "data", ...change("data.test.example", null, {}, ["read"]) };
+  const before = { ...service("old"), annotations: null, generation: 1 };
+  const after = { ...service("old"), annotations: {}, generation: 2 };
+  assert.equal(check([read], [change("google_cloud_run_v2_service.api", before, after)]), 0);
+  assert.notEqual(check([], [change("google_cloud_run_v2_service.api", service("old"), service("old", "60s"))]), 0);
+  assert.notEqual(check([], [change("other", {}, { value: 1 })]), 0);
 });

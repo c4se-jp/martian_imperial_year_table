@@ -2,47 +2,69 @@ import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
 const plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
-if (plan.complete === false || plan.errored || plan.deferred_changes?.length || plan.resource_drift?.length ||
+if (plan.complete === false || plan.errored || plan.deferred_changes?.length ||
     !Array.isArray(plan.resource_changes)) {
-  throw new Error("不完全な plan は適用できません");
+  throw new Error("不完整な plan は適用できません");
+}
+
+// google provider の Cloud Run service で computed-only の屬性。
+const computed = new Set([
+  "conditions", "create_time", "creator", "delete_time", "effective_annotations", "effective_labels",
+  "etag", "expire_time", "generation", "last_modifier", "latest_created_revision", "latest_ready_revision",
+  "observed_generation", "reconciling", "terminal_condition", "terraform_labels", "traffic_statuses",
+  "uid", "update_time", "uri", "urls", "build_config[].name", "multi_region_settings[].multi_region_id",
+  "template[].containers[].build_info",
+]);
+const emptyNormalization = new Map([
+  ["annotations", {}], ["labels", {}], ["custom_audiences", []],
+  ["template[].annotations", {}], ["template[].labels", {}],
+  ["template[].containers[].args", []], ["template[].containers[].command", []],
+  ["template[].containers[].depends_on", []],
+]);
+
+function normalize(value, path = "") {
+  if (computed.has(path)) return undefined;
+  if (value == null && emptyNormalization.has(path)) return emptyNormalization.get(path);
+  if (Array.isArray(value)) return value.map((v) => normalize(v, `${path}[]`));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value)
+      .filter(([key]) => !computed.has(path ? `${path}.${key}` : key))
+      .map(([key, v]) => [key, normalize(v, path ? `${path}.${key}` : key)]));
+  }
+  return value;
+}
+
+function rejectUnknown(value, path = "") {
+  if (computed.has(path) || value === false || value == null) return;
+  if (value === true) throw new Error(`未知の設定値: ${path}`);
+  if (Array.isArray(value)) return value.forEach((v) => rejectUnknown(v, `${path}[]`));
+  if (typeof value === "object") {
+    return Object.entries(value).forEach(([key, v]) => rejectUnknown(v, path ? `${path}.${key}` : key));
+  }
+  throw new Error(`不正な unknown 値: ${path}`);
+}
+
+for (const drift of plan.resource_drift ?? []) {
+  if (drift.mode === "data") continue;
+  if (drift.address !== "google_cloud_run_v2_service.api" ||
+      !isDeepStrictEqual(normalize(drift.change.before), normalize(drift.change.after))) {
+    throw new Error(`資源の drift を手動で確認してください: ${drift.address}`);
+  }
 }
 
 for (const resource of plan.resource_changes) {
   const { actions, before, after, after_unknown: unknown } = resource.change;
-  if (isDeepStrictEqual(actions, ["no-op"])) continue;
+  if (resource.mode === "data" || isDeepStrictEqual(actions, ["no-op"])) continue;
   if (resource.address !== "google_cloud_run_v2_service.api" || !isDeepStrictEqual(actions, ["update"])) {
     throw new Error(`image 以外の變更は手動で確認してください: ${resource.address} ${actions}`);
   }
-  const oldImage = before?.template?.[0]?.containers?.[0]?.image;
-  const newImage = after?.template?.[0]?.containers?.[0]?.image;
+  rejectUnknown(unknown);
+  const oldValue = normalize(before);
+  const newValue = normalize(after);
+  const oldImage = oldValue?.template?.[0]?.containers?.[0]?.image;
+  const newImage = newValue?.template?.[0]?.containers?.[0]?.image;
   if (typeof oldImage !== "string" || typeof newImage !== "string" || oldImage === newImage) {
     throw new Error("Cloud Run image の變更を確認できません");
-  }
-  const templateUnknown = unknown?.template?.[0];
-  const containerUnknown = templateUnknown?.containers?.[0];
-  const unknownConfigured = [
-    unknown?.name, unknown?.location, unknown?.project, unknown?.ingress, unknown?.deletion_protection,
-    templateUnknown?.service_account, templateUnknown?.max_instance_request_concurrency,
-    templateUnknown?.timeout, templateUnknown?.scaling, containerUnknown?.image, containerUnknown?.resources,
-  ];
-  function containsUnknown(value) {
-    return value === true || (value !== null && typeof value === "object" && Object.values(value).some(containsUnknown));
-  }
-  if (unknownConfigured.some(containsUnknown)) throw new Error("設定値が未知のため手動で確認してください");
-  function removeComputed(value, unknownValue) {
-    if (unknownValue === true) return undefined;
-    if (Array.isArray(value)) return value.map((v, i) => removeComputed(v, unknownValue?.[i]));
-    if (value !== null && typeof value === "object") {
-      return Object.fromEntries(Object.entries(value)
-        .filter(([key]) => unknownValue?.[key] !== true)
-        .map(([key, v]) => [key, removeComputed(v, unknownValue?.[key])]));
-    }
-    return value;
-  }
-  const oldValue = removeComputed(before, unknown);
-  const newValue = removeComputed(after, unknown);
-  if (!oldValue?.template?.[0]?.containers?.[0] || !newValue?.template?.[0]?.containers?.[0]) {
-    throw new Error("Cloud Run の設定が未知のため手動で確認してください");
   }
   delete oldValue.template[0].containers[0].image;
   delete newValue.template[0].containers[0].image;
