@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: google-cloud-production
+  group: google-cloud-production-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -81,13 +81,13 @@ jobs:
           exit 1
 
       - name: Google Cloudに認證する
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
       - name: gcloudを設定する
-        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
         with:
           project_id: c4se-197915
 
@@ -105,7 +105,7 @@ jobs:
           echo "ref=${image}@${digest}" >> "$GITHUB_OUTPUT"
 
       - name: OpenTofuを設定する
-        uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1
+        uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
         with:
           tofu_version: 1.13.11
           tofu_wrapper: false
@@ -145,12 +145,12 @@ jobs:
             -H 'Accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"deployment-check","version":"1"}}}' \
             https://martian-imperial-year-table.c4se.jp/mcp |
-            sed -n 's/^data: //p' | jq -e '.id == 1 and (.result.protocolVersion | type == "string")' > /dev/null
+            node scripts/parse-mcp-response.mjs initialize
           curl --fail --silent --show-error -H 'Content-Type: application/json' \
             -H 'Accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
             https://martian-imperial-year-table.c4se.jp/mcp |
-            sed -n 's/^data: //p' | jq -e '.id == 1 and (.result.tools | type == "array" and length > 0)' > /dev/null
+            node scripts/parse-mcp-response.mjs tools
 
       - name: 失敗時の對應を表示する
         if: failure()

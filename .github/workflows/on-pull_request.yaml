@@ -4,6 +4,10 @@ name: on pull_request
 "on":
   pull_request:
 
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   validate-tofu:
     permissions:
@@ -14,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1
+      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
         with:
           tofu_version: 1.13.11
           tofu_wrapper: false
@@ -25,7 +29,7 @@ jobs:
           tofu init -backend=false -lockfile=readonly
           tofu validate
       - name: deploy planの檢查をtestする
-        run: node --test scripts/check-deploy-plan.test.mjs
+        run: node --test scripts/check-deploy-plan.test.mjs scripts/parse-mcp-response.test.mjs
 
   test:
     permissions:
@@ -123,20 +127,9 @@ jobs:
         working-directory: macos
         run: '"$RUNNER_TEMP/swiftlint/swiftlint" lint --strict --no-cache'
 
-  lint-gha:
+  lint-gha: # zizmor: ignore[self-repository]
     permissions:
       checks: write
       contents: read
       pull-requests: write
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ne-sachirou/lint-gha-reviewdog@7de88fec59e1c9530b7dccd5e9f51594f8b2278b # v0.0.15
-        with:
-          fail_on_error: true
-          github_token: ${{github.token}}
+    uses: ./.github/workflows/wf-lint-gha.yaml

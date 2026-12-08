@@ -47,6 +47,30 @@ resource "google_artifact_registry_repository" "api" {
   location      = var.region
   repository_id = "martian-api"
   format        = "DOCKER"
+
+  cleanup_policies {
+    id     = "delete-old"
+    action = "DELETE"
+    condition {
+      older_than = "7776000s"
+      tag_state  = "ANY"
+    }
+  }
+  cleanup_policies {
+    id     = "keep-recent"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 30
+    }
+  }
+  cleanup_policies {
+    id     = "keep-tagged"
+    action = "KEEP"
+    condition {
+      tag_state    = "TAGGED"
+      tag_prefixes = ["keep-"]
+    }
+  }
 }
 
 resource "google_service_account" "api" {

@@ -1,0 +1,63 @@
+{
+  "format_version": "1.2",
+  "errored": false,
+  "resource_drift": [
+    {
+      "mode": "managed",
+      "address": "google_cloud_run_v2_service.api",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "annotations": null,
+          "labels": null,
+          "custom_audiences": null,
+          "template": [{
+            "annotations": null,
+            "labels": null,
+            "containers": [{ "image": "example@sha256:old", "args": null, "command": null, "depends_on": null }]
+          }]
+        },
+        "after": {
+          "annotations": {},
+          "labels": {},
+          "custom_audiences": [],
+          "template": [{
+            "annotations": {},
+            "labels": {},
+            "containers": [{ "image": "example@sha256:old", "args": [], "command": [], "depends_on": [] }]
+          }]
+        }
+      }
+    }
+  ],
+  "resource_changes": [
+    {
+      "mode": "managed",
+      "address": "google_cloud_run_v2_service.api",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "annotations": {},
+          "labels": {},
+          "custom_audiences": [],
+          "template": [{
+            "annotations": {},
+            "labels": {},
+            "containers": [{ "image": "example@sha256:old", "args": [], "command": [], "depends_on": [] }]
+          }]
+        },
+        "after": {
+          "annotations": {},
+          "labels": {},
+          "custom_audiences": [],
+          "template": [{
+            "annotations": {},
+            "labels": {},
+            "containers": [{ "image": "example@sha256:new", "args": [], "command": [], "depends_on": [] }]
+          }]
+        },
+        "after_unknown": {}
+      }
+    }
+  ]
+}

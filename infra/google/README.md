@@ -52,6 +52,14 @@ push されても、同じ run は Hosting まで進みます。途中失敗時�
 異なる場合があり、GitHub の失敗通知とログを確認して手動で復舊してください。
 自動ロールバックはしません。GitHub の通知を有効にしてください。
 GitHub Actions は pending run を直列化しますが、古い pending run が置き換はる場合があります。
+API と UI を同時に切り替へる仕組みではないため、互換性を壞す變更は先に兩版本に
+對應する API を公開し、その後 UI を更新するなど複數回に分けてください。
+
+Artifact Registry は 90 日超の image を削除し、直近 30 個と `keep-` で始まる tag の
+image を保持する cleanup policy を定義します。長期保持が必要な運用中・復舊用の
+digest には事前に `keep-` tag を附けてください。cleanup は非同期であり、容量の
+即時削減や永久保持を保証しません。この policy は初回に手動で plan を確認して適用します。
+自動 deploy は image 以外の差分を拒否するため、policy の未適用中は停止します。
 
 ## 手動デプロイ
 

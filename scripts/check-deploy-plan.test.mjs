@@ -51,3 +51,8 @@ test("data read と computed・空値正規化だけの drift を許可する", 
   assert.notEqual(check([], [change("google_cloud_run_v2_service.api", service("old"), service("old", "60s"))]), 0);
   assert.notEqual(check([], [change("other", {}, { value: 1 })]), 0);
 });
+
+test("實際の plan から必要な差分を抽出・匿名化した fixture を許可する", () => {
+  const result = spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", "scripts/fixtures/cloud-run-image-plan.json"]);
+  assert.equal(result.status, 0);
+});
