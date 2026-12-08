@@ -14,6 +14,9 @@
         ]
       }
     ],
+    "redirects": [
+      { "source": "/mcp/", "destination": "/mcp", "type": 308 }
+    ],
     "rewrites": [
       { "source": "/api/**", "run": { "serviceId": "martian-api", "region": "asia-northeast1" } },
       { "source": "/graphql", "run": { "serviceId": "martian-api", "region": "asia-northeast1" } },

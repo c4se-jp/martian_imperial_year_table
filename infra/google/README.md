@@ -30,6 +30,13 @@ GitHub Actions による AWS CDK の自動・手動デプロイ workflow は除�
    續いて `firebase deploy --only hosting --project c4se-197915` を實行します。
 4. 本番ドメインで UI、REST、GraphQL、MCP の動作を確認します。
 
+UI の Google Analytics と Mackerel browser trace を使ふ場合は、build 前にそれぞれ
+`VITE_GA_MEASUREMENT_ID`、`VITE_MACKEREL_CLIENT_TOKEN` を環境變數で指定します。
+後者には必要に應じて `VITE_MACKEREL_DEPLOYMENT_ENVIRONMENT` と
+`VITE_MACKEREL_SERVICE_VERSION` も指定します。未指定なら各機能は無効になります。
+`VITE_` の値は公開される JavaScript に埋め込まれるため、祕密鍵を指定しないでください。
+本番の設定値は安全な管理場所から取得し、Git に記錄しないでください。
+
 Hosting と Cloud Run のデプロイは別々です。互換性を考慮して順序を決め、問題があれば
 それぞれ以前のリリースに戻します。state や認證情報、plan ファイルは公開しないでください。
 
@@ -57,6 +64,7 @@ AWS の資源は切り戻し用に殘しており、削除する前に依存關�
 
 Cloud Monitoring には本番ドメインの UI と REST API を 5 分ごとに檢査する
 uptime check とメール通知が設定されています。通知先と實際の通知を確認してください。
+5 分間、2 地點以上の checker が失敗した場合に通知する設定です。
 これらは SLO やブラウザー操作・MCP widget の合成監視と同等ではありません。
 
 ## 殘作業

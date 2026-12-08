@@ -55,7 +55,7 @@ export default function McpPage() {
               <div className="content">
                 <p>MCP client には、次の URL を server の接續先として設定してください。</p>
                 <pre>
-                  <code>https://martian-imperial-year-table.c4se.jp/mcp/</code>
+                  <code>https://martian-imperial-year-table.c4se.jp/mcp</code>
                 </pre>
               </div>
             </section>
