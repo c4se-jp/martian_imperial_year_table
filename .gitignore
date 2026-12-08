@@ -6,6 +6,11 @@ dist
 node_modules
 src/**/*.d.ts
 src/**/*.js
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
 xcuserdata/
 *.xcodeproj/project.xcworkspace/
 macos/MartianImperialCalendar/Resources/

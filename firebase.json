@@ -1,0 +1,27 @@
+{
+  "hosting": {
+    "public": "dist",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "widget/**"],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://otlp-vaxila.mackerelio.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { "key": "Strict-Transport-Security", "value": "max-age=31536000" }
+        ]
+      }
+    ],
+    "redirects": [
+      { "source": "/mcp/", "destination": "/mcp", "type": 308 }
+    ],
+    "rewrites": [
+      { "source": "/api/**", "run": { "serviceId": "martian-api", "region": "asia-northeast1" } },
+      { "source": "/graphql", "run": { "serviceId": "martian-api", "region": "asia-northeast1" } },
+      { "source": "/mcp", "run": { "serviceId": "martian-api", "region": "asia-northeast1" } },
+      { "source": "**", "destination": "/index.html" }
+    ]
+  }
+}
