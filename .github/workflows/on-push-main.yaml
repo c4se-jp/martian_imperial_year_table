@@ -126,6 +126,23 @@ jobs:
           sh ../../scripts/check-deploy-head.sh
           tofu apply -input=false "$RUNNER_TEMP/deploy.tfplan"
 
+      - name: Cloud Runのrevisionとimageを確認する
+        env:
+          EXPECTED_IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          set -eu
+          gcloud run services describe martian-api --project="$PROJECT_ID" --region="$REGION" \
+            --format=json > "$RUNNER_TEMP/service.json"
+          revision="$(jq -er '.status.latestReadyRevisionName' "$RUNNER_TEMP/service.json")"
+          jq -e --arg image "$EXPECTED_IMAGE" \
+            '(.spec.template.spec.containers | any(.image == $image)) and
+             (.metadata.generation == .status.observedGeneration) and
+             (.status.latestCreatedRevisionName == .status.latestReadyRevisionName)' \
+            "$RUNNER_TEMP/service.json" > /dev/null
+          jq -e --arg revision "$revision" \
+            '[.status.traffic[] | select(.percent > 0)] | length == 1 and .[0].percent == 100 and .[0].revisionName == $revision' \
+            "$RUNNER_TEMP/service.json" > /dev/null
+
       - name: Firebase Hostingをデプロイする
         run: |
           npx --yes firebase-tools@15.38.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive

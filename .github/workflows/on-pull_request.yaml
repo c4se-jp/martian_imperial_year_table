@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
       - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
         with:
           tofu_version: 1.13.11
@@ -127,9 +130,9 @@ jobs:
         working-directory: macos
         run: '"$RUNNER_TEMP/swiftlint/swiftlint" lint --strict --no-cache'
 
-  lint-gha: # zizmor: ignore[self-repository]
+  lint-gha:
     permissions:
       checks: write
       contents: read
       pull-requests: write
-    uses: ./.github/workflows/wf-lint-gha.yaml
+    uses: $/.github/workflows/wf-lint-gha.yaml

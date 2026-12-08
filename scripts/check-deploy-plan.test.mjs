@@ -48,6 +48,9 @@ test("data read と computed・空値正規化だけの drift を許可する", 
   const before = { ...service("old"), annotations: null, generation: 1 };
   const after = { ...service("old"), annotations: {}, generation: 2 };
   assert.equal(check([read], [change("google_cloud_run_v2_service.api", before, after)]), 0);
+  const missing = service("old");
+  assert.equal(check([], [change("google_cloud_run_v2_service.api", missing, { ...missing, labels: {} })]), 0);
+  assert.notEqual(check([], [change("google_cloud_run_v2_service.api", missing, { ...missing, labels: { team: "a" } })]), 0);
   assert.notEqual(check([], [change("google_cloud_run_v2_service.api", service("old"), service("old", "60s"))]), 0);
   assert.notEqual(check([], [change("other", {}, { value: 1 })]), 0);
 });

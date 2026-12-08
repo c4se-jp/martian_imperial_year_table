@@ -27,9 +27,18 @@ function normalize(value, path = "") {
   if (value == null && emptyNormalization.has(path)) return emptyNormalization.get(path);
   if (Array.isArray(value)) return value.map((v) => normalize(v, `${path}[]`));
   if (value !== null && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value)
+    const result = Object.fromEntries(Object.entries(value)
       .filter(([key]) => !computed.has(path ? `${path}.${key}` : key))
       .map(([key, v]) => [key, normalize(v, path ? `${path}.${key}` : key)]));
+    for (const [key, defaultValue] of emptyNormalization) {
+      const prefix = path ? `${path}.` : "";
+      if (!key.startsWith(prefix)) continue;
+      const child = key.slice(prefix.length);
+      if (!child.includes(".") && !child.includes("[]") && !Object.hasOwn(result, child)) {
+        result[child] = defaultValue;
+      }
+    }
+    return result;
   }
   return value;
 }
