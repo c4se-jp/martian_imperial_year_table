@@ -113,12 +113,13 @@ uptime check とメール通知が設定されています。通知先と實際�
 5 分間、2 地點以上の checker が失敗した場合に通知する設定です。
 これらは SLO やブラウザー操作・MCP widget の合成監視と同等ではありません。
 
+Cloud Run が 5 分間に 1 件以上の 5xx を返した場合のアラートも本番に設定されています。
+集計には遲延があり、
+Firebase Hosting や DNS で失敗して Cloud Run に屆かないリクエスト、
+HTTP 200 に含まれる GraphQL・MCP のエラーは檢知できません。
+通知されたら Cloud Run の request logs と revision、uptime check を確認し、
+設定した通知先に障害・復舊の通知が屆くことを別途檢證してください。
+
 ## 殘作業
 
-- Firebase プロジェクトとサイト、ドメイン、API 有効化、CI の認證と權限を管理する。
-- CI 用の Workload Identity Federation・權限を構築し、GitHub environment を設定する。
-- 外形監視からの SLO、監視缺損の通知、請求アラートを追加する。
-- 現行 Canary 相當の畫面・REST・GraphQL・MCP・widget の合成監視を移植する。
-- ChatGPT・Claude からの MCP ツール呼び出しと對應ホストでの widget を確認する。
-- DNS の IaC 管理と、AWS 側の資源・デプロイ設定の整理を行ふ。
-- 負荷、公開 API の濫用對策、Cloud Run の設定、運用費を實測する。
+移行の進捗と殘作業は [BACKLOG.md](BACKLOG.md) を參照し、作業時に更新してください。

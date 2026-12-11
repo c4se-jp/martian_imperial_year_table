@@ -1,0 +1,72 @@
+# AWS から Google Cloud への移行 backlog
+
+作業を進めるたびに該當項目と確認結果を更新する。完了は實際に檢證できた範圍に限る。
+本番の削除・切替・權限變更は、個別の計畫と必要な承認を得てから行ふ。
+
+## 完了濟み
+
+- [x] 本番ドメインを Firebase Hosting に切り替へ、REST・GraphQL・MCP を Cloud Run で公開。
+- [x] ブラウザーで變換、七曜表、月送り、SVG ダウンロードを確認。
+- [x] ChatGPT・Claude から MCP のツール發見・呼び出しと `/mcp/` のリダイレクトを確認。
+- [x] Workload Identity Federation とデプロイ用 IAM を設定し、GitHub Actions からの
+      Cloud Run・Firebase Hosting 自動デプロイと smoke test の成功を確認。
+- [x] 本番ドメインの UI・REST API 向け uptime check とアラートを設定。
+- [x] Artifact Registry の cleanup policy を適用。
+
+## 優先: 監視・SLO
+
+- [ ] Cloud Monitoring のメール通知先を確認し、失敗・復舊通知が實際に屆くことを試す。
+- [ ] 監視結果の缺損や監視自體の障害を検知・通知する。
+- [ ] UI と REST の可用性 SLO を設計・設定する。暫定案は各 99%、過去 30 日。
+      複數 checker の集約、測定間隔、缺損時の判定を定義する。
+      現在の uptime check は各 checker が別々の BOOL 時系列を出す。
+      Cloud Monitoring の `goodBadMetricFilter` は window 內に true が一つでもあれば
+      good とするため、そのままでは複數地點の合意・缺損の扱ひを表せない。
+      集約方法と缺損を含む測定方針を決め、實データで檢證してから設定する。
+- [ ] 變換畫面、七曜表、月送り、SVG ダウンロード、REST、GraphQL、MCP の
+      合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
+- [x] Cloud Run の 5xx アラートを本番に適用し、有効な policy と通知チャネルの設定を確認。
+- [x] Cloud Run の 5xx アラートの障害・復舊通知を檢證する。
+      意圖的な 500 を 1 件送信し、指標・アラート發生とメール受信を確認濟み。
+      アラートが復舊して閉じたことと、復舊メールの受信も確認濟み。
+- [ ] Cloud Run の遲延の監視と對應手順を整へる。
+
+監視結果缺損について、Google の metric-absence の説明は uptime check の
+`check_passed` に metric-absence を使はないよう案内してゐる。監視停止を見逃さない
+ための別の heartbeat と、その heartbeat 自體の缺損檢知を檢討する。
+
+## DNS と IaC
+
+- [ ] 本番 Route 53 レコードの IaC 管理先と、安全な管理引き繼ぎ手順を決める。
+- [ ] 舊 AWS CDK の CloudFront 向け DNS 定義を安全に整理する。
+      CDK deploy や stack 削除で本番 DNS を消去・上書きしないことを確認する。
+- [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
+- [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
+- [ ] OpenTofu state バケットの權限・バージョニングと復舊手順を確認する。
+- [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
+
+## 費用・濫用對策
+
+- [ ] Google Cloud の予算アラートを確認し、未設定なら設定・通知を檢證する。
+      予算アラートは請求の上限ではない。
+- [ ] Cloud Run のリクエスト數・エラー・資源使用と Hosting の配信量を觀察する。
+- [ ] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
+      最大インスタンス數はレート制限や請求の上限ではない。
+- [ ] Google Cloud と殘存 AWS の實費を、移行前の月額 3,000 圓强と比較する。
+
+## 切り戻し・AWS 資源の整理
+
+- [ ] 稼働中・切り戻し用の image digest の保持方針を決め、必要な `keep-` タグを付ける。
+      タグ移動の影響と cleanup policy を確認する。
+- [ ] Cloud Run と Firebase Hosting をそれぞれ以前の版本に戻す手順を檢證する。
+- [ ] AWS を切り戻し先として保持する期限を決める。
+- [ ] CloudFront、API Gateway、Lambda、S3、Secrets Manager、Synthetics Canary 等の
+      依存・費用・保持データを確認し、Google Cloud 側の監視が整つてから停止・削除を判斷する。
+- [ ] Route 53 は本番 DNS に使用中のため、舊アプリ資源と區別する。
+
+## 後回し
+
+- [ ] MCP widget を廢止する。resource・tool metadata、build・同梱、
+      ドキュメント、テストをまとめて整理する。廢止まで widget 實機檢證は行はない方針。
+- [ ] GA script が讀み込まれてゐない可能性を調査し、GA と browser trace の要否を決める。
+- [ ] CORS、OPTIONS、エラー應答、CSP を確認する。

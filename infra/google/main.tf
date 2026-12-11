@@ -184,6 +184,33 @@ resource "google_monitoring_alert_policy" "uptime" {
   }
 }
 
+resource "google_monitoring_alert_policy" "cloud_run_5xx" {
+  display_name          = "Martian API Cloud Run 5xx"
+  combiner              = "OR"
+  notification_channels = [google_monitoring_notification_channel.email.name]
+
+  documentation {
+    mime_type = "text/markdown"
+    content   = "Cloud Run の 5xx を檢知しました。Cloud Run の request logs、revision、外形監視の狀態を確認してください。"
+  }
+
+  conditions {
+    display_name = "Cloud Run で 5xx が發生"
+    condition_threshold {
+      filter          = "resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"${google_cloud_run_v2_service.api.name}\" AND resource.label.location=\"${var.region}\" AND metric.type=\"run.googleapis.com/request_count\" AND metric.label.response_code_class=\"5xx\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0
+      duration        = "0s"
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
+        group_by_fields      = ["resource.label.service_name", "resource.label.location"]
+      }
+    }
+  }
+}
+
 output "api_url" {
   value = google_cloud_run_v2_service.api.uri
 }
