@@ -2,8 +2,8 @@
 
 本番ドメイン `martian-imperial-year-table.c4se.jp` は Firebase Hosting に切替濟みです。
 Google Cloud プロジェクトは `c4se-197915`、Cloud Run のリージョンは `asia-northeast1` です。
-AWS の資源と Route 53 は殘つてゐます。Google Cloud への自動デプロイはまだなく、
-SLO、合成監視、請求アラート、初期設定の IaC も未實裝です。
+AWS の資源と Route 53 は殘つてゐます。SLO、合成監視、請求アラート、
+初期設定の IaC は未實裝です。
 
 ## 構成
 
@@ -15,10 +15,56 @@ Firebase Hosting を通らないアクセスも可能です。舊 AWS 環境の 
 リポジトリ直下の `firebase.json` のリージョンは `asia-northeast1` に固定されてゐます。
 OpenTofu の `region` を變更する場合は同時に變更してください。
 
+## 自動デプロイ
+
+`main` への push と `main` 上の手動實行で GitHub Actions が本番にデプロイします。
+GitHub の `production` environment を作成し、必要なら承認者を設定してください。
+設定前に workflow を有効化すると失敗します。既存の OpenTofu state を使ひ、
+別の state や新しいリソースを作らないでください。
+
+GitHub Actions の `production` environment に以下を設定します。
+
+| 種別 | 名前 | 値 |
+| --- | --- | --- |
+| variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | GitHub OIDC 用 provider の完全名 |
+| variable | `GCP_DEPLOY_SERVICE_ACCOUNT` | デプロイ用サービスアカウントのメールアドレス |
+| variable | `TOFU_STATE_BUCKET` | 既存 state バケット名 |
+| variable | `TOFU_STATE_PREFIX` | 既存 state の prefix |
+| secret | `MONITORING_NOTIFICATION_EMAIL` | 既存の通知先。異なる値では plan が停止する |
+| variable | `VITE_GA_MEASUREMENT_ID` | 任意。未設定なら GA 無効 |
+| secret | `MACKEREL_CLIENT_TOKEN` | 任意。未設定なら browser trace 無効 |
+
+Google Cloud 側で Workload Identity Federation を事前に作成し、GitHub の
+`repository_id` と `repository_owner_id`、`ref == 'refs/heads/main'` を
+attribute condition で制限します。`production` environment の利用も信頼條件に
+含め、對應する principal にのみサービスアカウントの `workloadIdentityUser` を付與します。
+デプロイアカウントには state バケットの讀み書き、Artifact Registry への push、
+Cloud Run の更新、實行用サービスアカウントの使用、Hosting のデプロイ、
+plan が參照する IAM・Monitoring 等の讀み取り權限が必要です。權限は可能な限り
+資源單位で付與し、固定鍵を GitHub に保存しないでください。
+
+PR では OpenTofu の format・validate と plan 檢査の test を實行します。
+本番への plan は認證後の deploy job で作成し、Cloud Run の image 更新以外の
+資源變更を檢出すると停止します。インフラ變更は別途 plan をレビューして手動適用します。
+自動デプロイは API を更新してから Hosting を更新し、最後に UI・REST・GraphQL を確認します。
+API と UI は互換性を保つて更新してください。API 更新を開始した後に新しい commit が
+push されても、同じ run は Hosting まで進みます。途中失敗時は兩者のバージョンが
+異なる場合があり、GitHub の失敗通知とログを確認して手動で復舊してください。
+自動ロールバックはしません。GitHub の通知を有効にしてください。
+GitHub Actions は pending run を直列化しますが、古い pending run が置き換はる場合があります。
+API と UI を同時に切り替へる仕組みではないため、互換性を壞す變更は先に兩版本に
+對應する API を公開し、その後 UI を更新するなど複數回に分けてください。
+
+Artifact Registry は 90 日超の image を削除し、直近 30 個と `keep-` で始まる tag の
+image を保持する cleanup policy を定義します。長期保持が必要な運用中・復舊用の
+digest には事前に `keep-` tag を附けてください。cleanup は非同期であり、容量の
+即時削減や永久保持を保証しません。この policy は初回に手動で plan を確認して適用します。
+自動 deploy は image 以外の差分を拒否するため、policy の未適用中は停止します。
+
 ## 手動デプロイ
 
 GitHub Actions による AWS CDK の自動・手動デプロイ workflow は除去しました。
-`main` への push では Google Cloud にもデプロイされません。次の手順は本番を更新します。
+次の手順は本番を更新します。
 認證・權限、デプロイ先、變更內容を確認してから實行してください。
 
 1. API の變更時は、`Dockerfile.google` をリポジトリのルートから `linux/amd64` 向けに
@@ -70,7 +116,7 @@ uptime check とメール通知が設定されています。通知先と實際�
 ## 殘作業
 
 - Firebase プロジェクトとサイト、ドメイン、API 有効化、CI の認證と權限を管理する。
-- OpenTofu の plan/apply と Hosting デプロイの GitHub Actions を追加する。
+- CI 用の Workload Identity Federation・權限を構築し、GitHub environment を設定する。
 - 外形監視からの SLO、監視缺損の通知、請求アラートを追加する。
 - 現行 Canary 相當の畫面・REST・GraphQL・MCP・widget の合成監視を移植する。
 - ChatGPT・Claude からの MCP ツール呼び出しと對應ホストでの widget を確認する。

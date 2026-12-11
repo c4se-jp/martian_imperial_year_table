@@ -1,0 +1,176 @@
+---
+name: Deploy Google Cloud
+
+"on":
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: google-cloud-production-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: c4se-197915
+      REGION: asia-northeast1
+      TF_VAR_project_id: c4se-197915
+      TF_VAR_region: asia-northeast1
+      TF_VAR_site_hostname: martian-imperial-year-table.c4se.jp
+      STATE_BUCKET: ${{ vars.TOFU_STATE_BUCKET }}
+      STATE_PREFIX: ${{ vars.TOFU_STATE_PREFIX }}
+      WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 設定を確認する
+        env:
+          TF_VAR_notification_email: ${{ secrets.MONITORING_NOTIFICATION_EMAIL }}
+        run: |
+          set -eu
+          for name in STATE_BUCKET STATE_PREFIX WIF_PROVIDER DEPLOY_SERVICE_ACCOUNT TF_VAR_notification_email; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} が未設定です。"
+              exit 1
+            fi
+          done
+
+      - name: Node.jsを使ふ
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: UIとwidgetをbuildする
+        env:
+          VITE_GA_MEASUREMENT_ID: ${{ vars.VITE_GA_MEASUREMENT_ID }}
+          VITE_MACKEREL_CLIENT_TOKEN: ${{ secrets.MACKEREL_CLIENT_TOKEN }}
+          VITE_MACKEREL_DEPLOYMENT_ENVIRONMENT: production
+          VITE_MACKEREL_SERVICE_VERSION: ${{ github.sha }}
+        run: npm ci && npm run build
+
+      - name: API imageをbuildして起動を確認する
+        run: |
+          set -eu
+          docker build --platform linux/amd64 -f Dockerfile.google -t martian-api:ci .
+          docker run -d --name martian-api-ci -p 127.0.0.1:18080:8080 -e PORT=8080 martian-api:ci
+          trap 'docker logs martian-api-ci; docker rm -f martian-api-ci' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/api/imperial-datetime/current > /dev/null; then
+              exit 0
+            fi
+            echo "API の起動を待機中 (${i}/30)"
+            sleep 1
+          done
+          exit 1
+
+      - name: Google Cloudに認證する
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: gcloudを設定する
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          project_id: c4se-197915
+
+      - name: imageを公開する
+        id: image
+        run: |
+          set -eu
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/martian-api/api"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker tag martian-api:ci "${image}:${GITHUB_SHA}"
+          docker push "${image}:${GITHUB_SHA}"
+          digest="$(gcloud artifacts docker images describe "${image}:${GITHUB_SHA}" \
+            --project="${PROJECT_ID}" --format='value(image_summary.digest)')"
+          case "$digest" in sha256:*) ;; *) echo "::error::image digest を取得できません"; exit 1 ;; esac
+          echo "ref=${image}@${digest}" >> "$GITHUB_OUTPUT"
+
+      - name: OpenTofuを設定する
+        uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+
+      - name: OpenTofuのplanを確認して適用する
+        working-directory: infra/google
+        env:
+          TF_VAR_api_image: ${{ steps.image.outputs.ref }}
+          TF_VAR_notification_email: ${{ secrets.MONITORING_NOTIFICATION_EMAIL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tofu init -input=false -lockfile=readonly \
+            -backend-config="bucket=${STATE_BUCKET}" -backend-config="prefix=${STATE_PREFIX}"
+          tofu plan -input=false -out="$RUNNER_TEMP/deploy.tfplan"
+          tofu show -json "$RUNNER_TEMP/deploy.tfplan" > "$RUNNER_TEMP/deploy-plan.json"
+          node ../../scripts/check-deploy-plan.mjs "$RUNNER_TEMP/deploy-plan.json"
+          sh ../../scripts/check-deploy-head.sh
+          tofu apply -input=false "$RUNNER_TEMP/deploy.tfplan"
+
+      - name: Cloud Runのrevisionとimageを確認する
+        env:
+          EXPECTED_IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          set -eu
+          gcloud run services describe martian-api --project="$PROJECT_ID" --region="$REGION" \
+            --format=json > "$RUNNER_TEMP/service.json"
+          revision="$(jq -er '.status.latestReadyRevisionName' "$RUNNER_TEMP/service.json")"
+          jq -e --arg image "$EXPECTED_IMAGE" \
+            '(.spec.template.spec.containers | any(.image == $image)) and
+             (.metadata.generation == .status.observedGeneration) and
+             (.status.latestCreatedRevisionName == .status.latestReadyRevisionName)' \
+            "$RUNNER_TEMP/service.json" > /dev/null
+          jq -e --arg revision "$revision" \
+            '[.status.traffic[] | select(.percent > 0)] | length == 1 and .[0].percent == 100 and .[0].revisionName == $revision' \
+            "$RUNNER_TEMP/service.json" > /dev/null
+
+      - name: Firebase Hostingをデプロイする
+        run: |
+          npx --yes firebase-tools@15.38.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive
+
+      - name: 本番を確認する
+        run: |
+          set -eu
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 \
+            https://martian-imperial-year-table.c4se.jp/ > /dev/null
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 \
+            https://martian-imperial-year-table.c4se.jp/api/imperial-datetime/current |
+            jq -e '.imperialDateTimeFormatted | type == "string"' > /dev/null
+          curl --fail --silent --show-error -H 'Content-Type: application/json' \
+            --data '{"query":"{ __typename }"}' https://martian-imperial-year-table.c4se.jp/graphql |
+            jq -e '.data.__typename == "Query"' > /dev/null
+          curl --fail --silent --show-error -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"deployment-check","version":"1"}}}' \
+            https://martian-imperial-year-table.c4se.jp/mcp |
+            node scripts/parse-mcp-response.mjs initialize
+          curl --fail --silent --show-error -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
+            https://martian-imperial-year-table.c4se.jp/mcp |
+            node scripts/parse-mcp-response.mjs tools
+
+      - name: 失敗時の對應を表示する
+        if: failure()
+        run: |
+          echo "::error::デプロイ失敗。Cloud Run と Hosting の版本、本番動作、workflow ログを確認してください。"
+          echo "自動ロールバックは行ひません。必要なら README の手順で復舊してください。" >> "$GITHUB_STEP_SUMMARY"

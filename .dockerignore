@@ -6,3 +6,4 @@ cdk
 martian_imperial_year_table_py
 **/node_modules
 **/dist
+gha-creds-*.json

@@ -1,0 +1,61 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+function check(changes, drift = []) {
+  const dir = mkdtempSync(path.join(tmpdir(), "deploy-plan-"));
+  try {
+    const file = path.join(dir, "plan.json");
+    writeFileSync(file, JSON.stringify({ complete: true, resource_changes: changes, resource_drift: drift }));
+    return spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", file]).status;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function change(address, before, after, actions = ["update"]) {
+  return { address, change: { actions, before, after, after_unknown: { uri: true } } };
+}
+
+const service = (image, timeout = "30s") => ({
+  template: [{ containers: [{ image }], timeout }],
+  uri: "https://example.com",
+});
+
+test("image の更新と no-op を許可する", () => {
+  assert.equal(check([change("google_cloud_run_v2_service.api", service("old"), service("new"))]), 0);
+  assert.equal(check([change("other", {}, {}, ["no-op"])]), 0);
+});
+
+test("他の資源や設定の變更を拒否する", () => {
+  assert.notEqual(check([change("other", {}, {})]), 0);
+  assert.notEqual(check([change("google_cloud_run_v2_service.api", service("old"), service("new", "60s"))]), 0);
+  assert.notEqual(check([change("google_cloud_run_v2_service.api", service("old"), service("new"), ["delete", "create"])]), 0);
+  const unknown = change("google_cloud_run_v2_service.api", service("old"), service("new"));
+  unknown.change.after_unknown = { template: [{ timeout: true }] };
+  assert.notEqual(check([unknown]), 0);
+  unknown.change.after_unknown = { template: [{ containers: [{ env: true }] }] };
+  assert.notEqual(check([unknown]), 0);
+  unknown.change.after_unknown = { labels: true };
+  assert.notEqual(check([unknown]), 0);
+});
+
+test("data read と computed・空値正規化だけの drift を許可する", () => {
+  const read = { mode: "data", ...change("data.test.example", null, {}, ["read"]) };
+  const before = { ...service("old"), annotations: null, generation: 1 };
+  const after = { ...service("old"), annotations: {}, generation: 2 };
+  assert.equal(check([read], [change("google_cloud_run_v2_service.api", before, after)]), 0);
+  const missing = service("old");
+  assert.equal(check([], [change("google_cloud_run_v2_service.api", missing, { ...missing, labels: {} })]), 0);
+  assert.notEqual(check([], [change("google_cloud_run_v2_service.api", missing, { ...missing, labels: { team: "a" } })]), 0);
+  assert.notEqual(check([], [change("google_cloud_run_v2_service.api", service("old"), service("old", "60s"))]), 0);
+  assert.notEqual(check([], [change("other", {}, { value: 1 })]), 0);
+});
+
+test("實際の plan から必要な差分を抽出・匿名化した fixture を許可する", () => {
+  const result = spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", "scripts/fixtures/cloud-run-image-plan.json"]);
+  assert.equal(result.status, 0);
+});
