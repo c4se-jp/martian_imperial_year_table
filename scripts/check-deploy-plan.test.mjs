@@ -69,3 +69,21 @@ test("Artifact Registry の更新日時だけの drift を許可し、設定變�
   assert.notEqual(check([], [change(address, before, null, ["delete"])]), 0);
   assert.notEqual(check([change(address, before, after)]), 0);
 });
+
+test("Monitoring alert の空 user_labels 正規化だけを許可する", () => {
+  const address = "google_monitoring_alert_policy.cloud_run_5xx";
+  const before = { user_labels: null, enabled: true, conditions: [{ threshold: 0 }] };
+  const after = { ...before, user_labels: {} };
+  const drift = (a, b, actions = ["update"]) => ({
+    ...change(address, a, b, actions),
+    type: "google_monitoring_alert_policy",
+    mode: "managed",
+  });
+  assert.equal(check([], [drift(before, after)]), 0);
+  assert.equal(check([], [drift({ enabled: true }, { enabled: true, user_labels: {} })]), 0);
+  assert.notEqual(check([], [drift(before, { ...after, enabled: false })]), 0);
+  assert.notEqual(check([], [drift(before, { ...after, user_labels: { team: "other" } })]), 0);
+  assert.notEqual(check([], [drift(before, { ...after, conditions: [{ threshold: 1 }] })]), 0);
+  assert.notEqual(check([], [drift(before, null, ["delete"])]), 0);
+  assert.notEqual(check([drift(before, after)]), 0);
+});

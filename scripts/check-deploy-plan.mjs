@@ -55,6 +55,14 @@ function rejectUnknown(value, path = "") {
 
 for (const drift of plan.resource_drift ?? []) {
   if (drift.mode === "data") continue;
+  if (drift.type === "google_monitoring_alert_policy" &&
+      isDeepStrictEqual(drift.change.actions, ["update"]) &&
+      drift.change.before && drift.change.after) {
+    // Monitoring が空の user_labels を null から空 map に正規化する場合がある。
+    const before = { ...drift.change.before, user_labels: drift.change.before.user_labels ?? {} };
+    const after = { ...drift.change.after, user_labels: drift.change.after.user_labels ?? {} };
+    if (isDeepStrictEqual(before, after)) continue;
+  }
   if (drift.address === "google_artifact_registry_repository.api" &&
       isDeepStrictEqual(drift.change.actions, ["update"]) &&
       drift.change.before && drift.change.after) {
