@@ -59,3 +59,13 @@ test("實際の plan から必要な差分を抽出・匿名化した fixture �
   const result = spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", "scripts/fixtures/cloud-run-image-plan.json"]);
   assert.equal(result.status, 0);
 });
+
+test("Artifact Registry の更新日時だけの drift を許可し、設定變更や削除は拒否する", () => {
+  const address = "google_artifact_registry_repository.api";
+  const before = { update_time: "old", cleanup_policies: [{ action: "KEEP" }] };
+  const after = { ...before, update_time: "new" };
+  assert.equal(check([], [change(address, before, after)]), 0);
+  assert.notEqual(check([], [change(address, before, { ...after, cleanup_policies: [] })]), 0);
+  assert.notEqual(check([], [change(address, before, null, ["delete"])]), 0);
+  assert.notEqual(check([change(address, before, after)]), 0);
+});

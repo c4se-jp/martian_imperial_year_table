@@ -55,6 +55,14 @@ function rejectUnknown(value, path = "") {
 
 for (const drift of plan.resource_drift ?? []) {
   if (drift.mode === "data") continue;
+  if (drift.address === "google_artifact_registry_repository.api" &&
+      isDeepStrictEqual(drift.change.actions, ["update"]) &&
+      drift.change.before && drift.change.after) {
+    // image の push で變はる computed-only の更新日時だけを無視する。
+    const { update_time: _beforeTime, ...before } = drift.change.before;
+    const { update_time: _afterTime, ...after } = drift.change.after;
+    if (isDeepStrictEqual(before, after)) continue;
+  }
   if (drift.address !== "google_cloud_run_v2_service.api" ||
       !isDeepStrictEqual(normalize(drift.change.before), normalize(drift.change.after))) {
     throw new Error(`資源の drift を手動で確認してください: ${drift.address}`);
