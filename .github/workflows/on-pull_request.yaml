@@ -9,6 +9,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  macos-changes:
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.paths.outputs.changed }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: macOSに關係する變更を調べる
+        id: paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" -- \
+            macos/ \
+            packages/imperial_calendar/ \
+            packages/martian_ui/src/lib/conversion.ts \
+            packages/martian_ui/public/favicon.png \
+            ':(glob)packages/*/package.json' \
+            package.json package-lock.json .npmrc tsconfig.json \
+            .github/workflows/on-pull_request.yaml)
+          if [ -n "$files" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   validate-tofu:
     permissions:
       contents: read
@@ -68,6 +102,8 @@ jobs:
         run: npm test --prefix cdk
 
   test-macos:
+    needs: macos-changes
+    if: needs.macos-changes.outputs.changed == 'true'
     permissions:
       contents: read
     runs-on: macos-15
@@ -102,6 +138,8 @@ jobs:
           CODE_SIGN_IDENTITY=-
 
   lint-swift:
+    needs: macos-changes
+    if: needs.macos-changes.outputs.changed == 'true'
     permissions:
       contents: read
     runs-on: macos-15
