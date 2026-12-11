@@ -113,8 +113,8 @@ uptime check とメール通知が設定されています。通知先と實際�
 5 分間、2 地點以上の checker が失敗した場合に通知する設定です。
 これらは SLO やブラウザー操作・MCP widget の合成監視と同等ではありません。
 
-OpenTofu には Cloud Run が 5 分間に 1 件以上の 5xx を返した場合のアラートも
-定義しています。設定を適用して初めて有効になります。集計には遲延があり、
+Cloud Run が 5 分間に 1 件以上の 5xx を返した場合のアラートも本番に設定されています。
+集計には遲延があり、
 Firebase Hosting や DNS で失敗して Cloud Run に屆かないリクエスト、
 HTTP 200 に含まれる GraphQL・MCP のエラーは檢知できません。
 通知されたら Cloud Run の request logs と revision、uptime check を確認し、

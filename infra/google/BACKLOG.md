@@ -25,8 +25,9 @@
       集約方法と缺損を含む測定方針を決め、實データで檢證してから設定する。
 - [ ] 變換畫面、七曜表、月送り、SVG ダウンロード、REST、GraphQL、MCP の
       合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
-- [ ] Cloud Run のエラー・遲延の監視と對應手順を整へる。
-      5xx アラートは OpenTofu に定義濟み。本番への plan・apply と通知檢證は未實施。
+- [x] Cloud Run の 5xx アラートを本番に適用し、有効な policy と通知チャネルの設定を確認。
+- [ ] Cloud Run の 5xx アラートの障害・復舊通知を檢證する。
+- [ ] Cloud Run の遲延の監視と對應手順を整へる。
 
 監視結果缺損について、Google の metric-absence の説明は uptime check の
 `check_passed` に metric-absence を使はないよう案内してゐる。監視停止を見逃さない
