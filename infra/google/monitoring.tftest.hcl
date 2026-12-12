@@ -22,3 +22,17 @@ run "cloud_run_5xx_alert" {
     error_message = "Cloud Run 5xx の通知條件が期待と異なります。"
   }
 }
+
+run "latency_dashboard" {
+  command = plan
+
+  assert {
+    condition = (
+      length(jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.widgets) == 2 &&
+      strcontains(jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.widgets[0].xyChart.dataSets[0].timeSeriesQuery.timeSeriesFilter.filter, "run.googleapis.com/request_latencies") &&
+      jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.widgets[0].xyChart.dataSets[0].timeSeriesQuery.timeSeriesFilter.aggregation.perSeriesAligner == "ALIGN_PERCENTILE_95" &&
+      length(jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.widgets[1].xyChart.dataSets) == 2
+    )
+    error_message = "遲延 dashboard の設定が期待と異なります。"
+  }
+}
