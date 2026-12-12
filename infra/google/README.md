@@ -120,7 +120,7 @@ HTTP 200 に含まれる GraphQL・MCP のエラーは檢知できません。
 通知されたら Cloud Run の request logs と revision、uptime check を確認し、
 設定した通知先に障害・復舊の通知が屆くことを別途檢證してください。
 
-遲延 dashboard は OpenTofu に定義されています。本番適用後、Cloud Monitoring の
+遲延 dashboard は OpenTofu で定義し、本番に適用しています。Cloud Monitoring の
 `Martian latency` を開き、直近の負荷と障害の時刻を確認します。Cloud Run の圖は
 5 分ごとの revision・HTTP code ごとの p95 の最大値で、全リクエストを合わせた p95
 ではありません。コンテナ內の處理時間なので cold start や Hosting 側の遲延も含みません。
