@@ -29,6 +29,7 @@ run "latency_dashboard" {
   assert {
     condition = (
       length(jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.widgets) == 2 &&
+      jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.columns == "1" &&
       strcontains(jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.widgets[0].xyChart.dataSets[0].timeSeriesQuery.timeSeriesFilter.filter, "run.googleapis.com/request_latencies") &&
       jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.widgets[0].xyChart.dataSets[0].timeSeriesQuery.timeSeriesFilter.aggregation.perSeriesAligner == "ALIGN_PERCENTILE_95" &&
       length(jsondecode(google_monitoring_dashboard.latency.dashboard_json).gridLayout.widgets[1].xyChart.dataSets) == 2
