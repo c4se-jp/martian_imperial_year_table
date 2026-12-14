@@ -125,8 +125,9 @@ node scripts/check-api-synthetic.mjs https://martian-imperial-year-table.c4se.jp
 畫面操作や監視自體の停止も檢知しません。
 
 REST・GraphQL の固定日時の變換については、5 分ごとの POST uptime check と
-既存メール宛の失敗通知を本番に適用し、設定を確認しました。測定値と障害・復舊
-通知はまだ檢證していません。各 check は HTTP 200 と JSONPath の期待値を檢査します。GraphQL の
+既存メール宛の失敗通知を本番に適用し、設定と一部地點の成功測定値を確認しました。
+全地點の測定値と障害・復舊通知はまだ檢證していません。各 check は HTTP 200 と
+JSONPath の期待値を檢査します。GraphQL の
 `errors` の有無を別途檢査するものではありません。MCP の SSE、ブラウザー操作、
 監視自體の停止はこの設定では檢査できません。新しい check の實行・通知は
 費用や通知量に影響し得るため、適用前に plan と料金を確認してください。
