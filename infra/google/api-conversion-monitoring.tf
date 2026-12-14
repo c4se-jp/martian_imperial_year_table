@@ -1,0 +1,83 @@
+locals {
+  conversion_check_expected = "1428-17-28T07:04:27+00:00"
+  conversion_checks = {
+    rest = {
+      path = "/api/imperial-datetime/from-gregorian"
+      body = {
+        gregorianDateTime = "2026-01-01T00:00:00+09:00"
+        imperialTimezone  = "+00:00"
+      }
+      json_path = "$.imperialDateTimeFormatted"
+    }
+    graphql = {
+      path = "/graphql"
+      body = {
+        query = "query Convert($date: GregorianDateTimeString!) { fromGregorian(datetime: $date) { imperial(timezone: \"+00:00\") { formatted } } }"
+        variables = {
+          date = "2026-01-01T00:00:00+09:00"
+        }
+      }
+      json_path = "$.data.fromGregorian.imperial.formatted"
+    }
+  }
+}
+
+resource "google_monitoring_uptime_check_config" "conversion" {
+  for_each     = local.conversion_checks
+  display_name = "martian-${each.key}-conversion"
+  timeout      = "30s"
+  period       = "300s"
+
+  http_check {
+    path                = each.value.path
+    port                = 443
+    use_ssl             = true
+    validate_ssl        = true
+    request_method      = "POST"
+    content_type        = "USER_PROVIDED"
+    custom_content_type = "application/json"
+    body                = base64encode(jsonencode(each.value.body))
+
+    accepted_response_status_codes {
+      status_value = 200
+    }
+  }
+  monitored_resource {
+    type = "uptime_url"
+    labels = {
+      project_id = var.project_id
+      host       = var.site_hostname
+    }
+  }
+  content_matchers {
+    content = jsonencode(local.conversion_check_expected)
+    matcher = "MATCHES_JSON_PATH"
+    json_path_matcher {
+      json_path    = each.value.json_path
+      json_matcher = "EXACT_MATCH"
+    }
+  }
+}
+
+resource "google_monitoring_alert_policy" "conversion" {
+  for_each              = google_monitoring_uptime_check_config.conversion
+  display_name          = "Martian ${each.key} conversion failure"
+  combiner              = "OR"
+  notification_channels = [google_monitoring_notification_channel.email.name]
+
+  conditions {
+    display_name = "Conversion check failed"
+    condition_threshold {
+      filter          = "resource.type=\"uptime_url\" AND metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.label.check_id=\"${each.value.uptime_check_id}\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 1
+      duration        = "300s"
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_NEXT_OLDER"
+        cross_series_reducer = "REDUCE_COUNT_FALSE"
+        group_by_fields      = ["resource.label.host"]
+      }
+    }
+  }
+}

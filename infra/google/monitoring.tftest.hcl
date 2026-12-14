@@ -37,3 +37,24 @@ run "latency_dashboard" {
     error_message = "遲延 dashboard の設定が期待と異なります。"
   }
 }
+
+run "conversion_checks" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for key, check in google_monitoring_uptime_check_config.conversion :
+      check.period == "300s" &&
+      check.http_check[0].request_method == "POST" &&
+      check.http_check[0].custom_content_type == "application/json" &&
+      check.http_check[0].accepted_response_status_codes[0].status_value == 200 &&
+      jsondecode(base64decode(check.http_check[0].body)) == local.conversion_checks[key].body &&
+      check.content_matchers[0].matcher == "MATCHES_JSON_PATH" &&
+      check.content_matchers[0].content == jsonencode(local.conversion_check_expected) &&
+      check.content_matchers[0].json_path_matcher[0].json_path == local.conversion_checks[key].json_path &&
+      google_monitoring_alert_policy.conversion[key].conditions[0].condition_threshold[0].threshold_value == 1 &&
+      google_monitoring_alert_policy.conversion[key].conditions[0].condition_threshold[0].duration == "300s"
+    ])
+    error_message = "API 變換監視の設定が期待と異なります。"
+  }
+}
