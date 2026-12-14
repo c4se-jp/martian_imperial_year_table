@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ne-sachirou/lint-gha-reviewdog@7de88fec59e1c9530b7dccd5e9f51594f8b2278b # v0.0.15
+      - uses: ne-sachirou/lint-gha-reviewdog@fbfa277f2be87259aa746b91ad4afccc988d534e # v0.1.0
         with:
           fail_on_error: true
           github_token: ${{ github.token }}
