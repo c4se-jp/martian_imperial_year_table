@@ -29,7 +29,8 @@
 - [ ] 變換畫面、七曜表、月送り、SVG ダウンロード、REST、GraphQL、MCP の
       合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
       REST・GraphQL・MCP の固定入力の變換檢查を手動實行できるようにした。
-      REST・GraphQL の POST uptime check と通知を定義したが本番未適用・未檢證。
+      REST・GraphQL の POST uptime check と通知を本番に適用し、設定を確認。
+      測定値と障害・復舊メールの檢證は未完了。
       MCP の定期實行・通知、監視停止檢知と畫面操作の監視は未設定。
 - [x] Cloud Run の 5xx アラートを本番に適用し、有効な policy と通知チャネルの設定を確認。
 - [x] Cloud Run の 5xx アラートの障害・復舊通知を檢證する。
