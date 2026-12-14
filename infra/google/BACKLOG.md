@@ -22,7 +22,8 @@
       現在の uptime check は各 checker が別々の BOOL 時系列を出す。
       Cloud Monitoring の `goodBadMetricFilter` は window 內に true が一つでもあれば
       good とするため、そのままでは複數地點の合意・缺損の扱ひを表せない。
-      集約方法と缺損を含む測定方針を決め、實データで檢證してから設定する。
+      [SLO 調査メモ](SLO.md)に實データと候補・未解決事項を記錄。
+      集約方法と缺損を含む測定方針を決め、障害・缺損を含むデータで檢證してから設定する。
 - [ ] 變換畫面、七曜表、月送り、SVG ダウンロード、REST、GraphQL、MCP の
       合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
 - [x] Cloud Run の 5xx アラートを本番に適用し、有効な policy と通知チャネルの設定を確認。
