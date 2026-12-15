@@ -51,6 +51,7 @@ run "conversion_checks" {
       jsondecode(base64decode(check.http_check[0].body)) == local.conversion_checks[key].body &&
       (key == "mcp" ? (
         check.http_check[0].headers["Accept"] == "application/json, text/event-stream" &&
+        check.http_check[0].headers["Content-Length"] == "195" &&
         check.content_matchers[0].matcher == "CONTAINS_STRING" &&
         check.content_matchers[0].content == "\"imperialDateTimeFormatted\":${jsonencode(local.conversion_check_expected)}" &&
         length(check.content_matchers[0].json_path_matcher) == 0

@@ -52,7 +52,11 @@ resource "google_monitoring_uptime_check_config" "conversion" {
     content_type        = "USER_PROVIDED"
     custom_content_type = "application/json"
     body                = base64encode(jsonencode(each.value.body))
-    headers             = each.key == "mcp" ? { Accept = "application/json, text/event-stream" } : null
+    # API は Content-Length を返す。UTF-8 byte 數を base64 から求め、永久差分を防ぐ。
+    headers = each.key == "mcp" ? {
+      Accept           = "application/json, text/event-stream"
+      "Content-Length" = tostring(floor(length(replace(base64encode(jsonencode(each.value.body)), "=", "")) * 3 / 4))
+    } : null
 
     accepted_response_status_codes {
       status_value = 200
