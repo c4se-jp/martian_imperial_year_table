@@ -19,6 +19,21 @@ locals {
       }
       json_path = "$.data.fromGregorian.imperial.formatted"
     }
+    mcp = {
+      path = "/mcp"
+      body = {
+        jsonrpc = "2.0"
+        id      = 1
+        method  = "tools/call"
+        params = {
+          name = "convert_gregorian_to_imperial_datetime"
+          arguments = {
+            gregorianDateTime = "2026-01-01T00:00:00+09:00"
+            imperialTimezone  = "+00:00"
+          }
+        }
+      }
+    }
   }
 }
 
@@ -37,6 +52,7 @@ resource "google_monitoring_uptime_check_config" "conversion" {
     content_type        = "USER_PROVIDED"
     custom_content_type = "application/json"
     body                = base64encode(jsonencode(each.value.body))
+    headers             = each.key == "mcp" ? { Accept = "application/json, text/event-stream" } : null
 
     accepted_response_status_codes {
       status_value = 200
@@ -50,11 +66,15 @@ resource "google_monitoring_uptime_check_config" "conversion" {
     }
   }
   content_matchers {
-    content = jsonencode(local.conversion_check_expected)
-    matcher = "MATCHES_JSON_PATH"
-    json_path_matcher {
-      json_path    = each.value.json_path
-      json_matcher = "EXACT_MATCH"
+    # MCP は SSE を返すため JSONPath ではなく結果欄の文字列を照合する。
+    content = each.key == "mcp" ? "\"imperialDateTimeFormatted\":${jsonencode(local.conversion_check_expected)}" : jsonencode(local.conversion_check_expected)
+    matcher = each.key == "mcp" ? "CONTAINS_STRING" : "MATCHES_JSON_PATH"
+    dynamic "json_path_matcher" {
+      for_each = each.key == "mcp" ? [] : [each.value.json_path]
+      content {
+        json_path    = json_path_matcher.value
+        json_matcher = "EXACT_MATCH"
+      }
     }
   }
 }

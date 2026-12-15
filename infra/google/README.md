@@ -125,19 +125,25 @@ node scripts/check-api-synthetic.mjs https://martian-imperial-year-table.c4se.jp
 畫面操作や監視自體の停止も檢知しません。
 
 REST・GraphQL の固定日時の變換については、5 分ごとの POST uptime check と
-既存メール宛の失敗通知を本番に適用し、設定と一部地點の成功測定値を確認しました。
+既存メール宛の失敗通知を本番に適用し、設定と 6 地點の最新成功測定値を確認しました。
 別途作成した一時 uptime check・policy の障害・復舊メール受信を確認し、一時資源は
-削除しました。全地點の測定値と各 policy 自體の障害・復舊通知は未檢證です。
+削除しました。各 policy 自體の障害・復舊通知は未檢證です。
 各 check は HTTP 200 と
 JSONPath の期待値を檢査します。GraphQL の
-`errors` の有無を別途檢査するものではありません。MCP の SSE、ブラウザー操作、
-監視自體の停止はこの設定では檢査できません。新しい check の實行・通知は
+`errors` の有無を別途檢査するものではありません。
+
+MCP 向けにも、固定入力を POST し SSE 應答に期待する變換結果の文字列があるかを
+確認する uptime check と通知を定義しましたが、本番未適用・未檢證です。文字列照合は
+JSON-RPC の id・error・isError を檢證せず、應答の空白や形式の變化で失敗し得ます。
+手動 script の構造的な檢證より弱い監視です。ブラウザー操作や監視自體の停止は
+檢査できません。新しい check の實行・通知は
 費用や通知量に影響し得るため、適用前に plan と料金を確認してください。
 6 地點・30 日の假定では 2 check 合計で約 103,680 回/月です。
 [Monitoring の料金表](https://cloud.google.com/products/observability/pricing)では
 uptime check はプロジェクト全體で月 100 萬回まで無料、それ以降は
 1,000 回あたり $0.30 です。既存 check や他の利用、Cloud Run・Hosting 等の
-費用もあり、これだけで請求額が無料になるとは限りません。
+費用もあり、これだけで請求額が無料になるとは限りません。MCP の追加 check も
+同じ假定で約 51,840 回/月を加算します。
 
 Cloud Run が 5 分間に 1 件以上の 5xx を返した場合のアラートも本番に設定されています。
 集計には遲延があり、
