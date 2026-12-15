@@ -87,3 +87,20 @@ test("Monitoring alert の空 user_labels 正規化だけを許可する", () =>
   assert.notEqual(check([], [drift(before, null, ["delete"])]), 0);
   assert.notEqual(check([drift(before, after)]), 0);
 });
+
+test("uptime check の空 regions・user_labels 正規化だけを許可する", () => {
+  const address = 'google_monitoring_uptime_check_config.conversion["rest"]';
+  const before = { selected_regions: null, user_labels: null, period: "300s", http_check: [{ path: "/api" }] };
+  const after = { ...before, selected_regions: [], user_labels: {} };
+  const drift = (a, b, actions = ["update"]) => ({
+    ...change(address, a, b, actions), type: "google_monitoring_uptime_check_config", mode: "managed",
+  });
+  assert.equal(check([], [drift(before, after)]), 0);
+  assert.equal(check([], [drift({ period: "300s" }, { period: "300s", selected_regions: [], user_labels: {} })]), 0);
+  assert.notEqual(check([], [drift(before, { ...after, selected_regions: ["USA"] })]), 0);
+  assert.notEqual(check([], [drift(before, { ...after, user_labels: { team: "other" } })]), 0);
+  assert.notEqual(check([], [drift(before, { ...after, period: "60s" })]), 0);
+  assert.notEqual(check([], [drift(before, { ...after, http_check: [{ path: "/other" }] })]), 0);
+  assert.notEqual(check([], [drift(before, null, ["delete"])]), 0);
+  assert.notEqual(check([drift(before, after)]), 0);
+});

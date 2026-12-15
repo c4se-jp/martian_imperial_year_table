@@ -113,6 +113,32 @@ uptime check とメール通知が設定されています。通知先と實際�
 5 分間、2 地點以上の checker が失敗した場合に通知する設定です。
 これらは SLO やブラウザー操作・MCP widget の合成監視と同等ではありません。
 
+REST・GraphQL・MCP の既知の變換結果を手動で確認するには、リポジトリの
+ルートで次を實行します（Node.js が必要です）。
+
+```sh
+node scripts/check-api-synthetic.mjs https://martian-imperial-year-table.c4se.jp
+```
+
+各 API に副作用のない POST を送り、それぞれ結果を表示します。いづれかが失敗
+すると終了狀態 1、不正な引數なら 2 です。定期實行・通知はまだ設定されておらず、
+畫面操作や監視自體の停止も檢知しません。
+
+REST・GraphQL の固定日時の變換については、5 分ごとの POST uptime check と
+既存メール宛の失敗通知を本番に適用し、設定と一部地點の成功測定値を確認しました。
+別途作成した一時 uptime check・policy の障害・復舊メール受信を確認し、一時資源は
+削除しました。全地點の測定値と各 policy 自體の障害・復舊通知は未檢證です。
+各 check は HTTP 200 と
+JSONPath の期待値を檢査します。GraphQL の
+`errors` の有無を別途檢査するものではありません。MCP の SSE、ブラウザー操作、
+監視自體の停止はこの設定では檢査できません。新しい check の實行・通知は
+費用や通知量に影響し得るため、適用前に plan と料金を確認してください。
+6 地點・30 日の假定では 2 check 合計で約 103,680 回/月です。
+[Monitoring の料金表](https://cloud.google.com/products/observability/pricing)では
+uptime check はプロジェクト全體で月 100 萬回まで無料、それ以降は
+1,000 回あたり $0.30 です。既存 check や他の利用、Cloud Run・Hosting 等の
+費用もあり、これだけで請求額が無料になるとは限りません。
+
 Cloud Run が 5 分間に 1 件以上の 5xx を返した場合のアラートも本番に設定されています。
 集計には遲延があり、
 Firebase Hosting や DNS で失敗して Cloud Run に屆かないリクエスト、

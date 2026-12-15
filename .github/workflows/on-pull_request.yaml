@@ -66,7 +66,9 @@ jobs:
           tofu init -backend=false -lockfile=readonly
           tofu validate
       - name: deploy planの檢查をtestする
-        run: node --test scripts/check-deploy-plan.test.mjs scripts/parse-mcp-response.test.mjs
+        run: >-
+          node --test scripts/check-deploy-plan.test.mjs scripts/parse-mcp-response.test.mjs
+          scripts/check-api-synthetic.test.mjs infra/google/uptime-slo-experiment.test.mjs
 
   test:
     permissions:

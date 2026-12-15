@@ -63,6 +63,17 @@ for (const drift of plan.resource_drift ?? []) {
     const after = { ...drift.change.after, user_labels: drift.change.after.user_labels ?? {} };
     if (isDeepStrictEqual(before, after)) continue;
   }
+  if (drift.type === "google_monitoring_uptime_check_config" &&
+      isDeepStrictEqual(drift.change.actions, ["update"]) &&
+      drift.change.before && drift.change.after) {
+    // 既定の全地點と空 user_labels は null または空の集合で返る。
+    const normalizeUptime = (value) => ({
+      ...value,
+      selected_regions: value.selected_regions ?? [],
+      user_labels: value.user_labels ?? {},
+    });
+    if (isDeepStrictEqual(normalizeUptime(drift.change.before), normalizeUptime(drift.change.after))) continue;
+  }
   if (drift.address === "google_artifact_registry_repository.api" &&
       isDeepStrictEqual(drift.change.actions, ["update"]) &&
       drift.change.before && drift.change.after) {
