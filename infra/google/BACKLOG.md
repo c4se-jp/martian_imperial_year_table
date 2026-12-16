@@ -58,6 +58,8 @@
 - [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
 - [ ] OpenTofu state バケットの權限・バージョニングと復舊手順を確認する。
+      [調査・讀み取り手順](STATE-RECOVERY.md)に Versioning、7 日 soft delete、
+      noncurrent 世代の讀み取り確認を記錄。繼承 IAM、保持方針、復舊演習は未完了。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
 
 ## 費用・濫用對策
