@@ -49,9 +49,17 @@ run "conversion_checks" {
       check.http_check[0].custom_content_type == "application/json" &&
       check.http_check[0].accepted_response_status_codes[0].status_value == 200 &&
       jsondecode(base64decode(check.http_check[0].body)) == local.conversion_checks[key].body &&
-      check.content_matchers[0].matcher == "MATCHES_JSON_PATH" &&
-      check.content_matchers[0].content == jsonencode(local.conversion_check_expected) &&
-      check.content_matchers[0].json_path_matcher[0].json_path == local.conversion_checks[key].json_path &&
+      (key == "mcp" ? (
+        check.http_check[0].headers["Accept"] == "application/json, text/event-stream" &&
+        check.http_check[0].headers["Content-Length"] == "195" &&
+        check.content_matchers[0].matcher == "CONTAINS_STRING" &&
+        check.content_matchers[0].content == "\"imperialDateTimeFormatted\":${jsonencode(local.conversion_check_expected)}" &&
+        length(check.content_matchers[0].json_path_matcher) == 0
+        ) : (
+        check.content_matchers[0].matcher == "MATCHES_JSON_PATH" &&
+        check.content_matchers[0].content == jsonencode(local.conversion_check_expected) &&
+        check.content_matchers[0].json_path_matcher[0].json_path == local.conversion_checks[key].json_path
+      )) &&
       google_monitoring_alert_policy.conversion[key].conditions[0].condition_threshold[0].threshold_value == 1 &&
       google_monitoring_alert_policy.conversion[key].conditions[0].condition_threshold[0].duration == "300s"
     ])
