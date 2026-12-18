@@ -165,3 +165,4 @@ HTTP 200 に含まれる GraphQL・MCP のエラーは檢知できません。
 ## 殘作業
 
 移行の進捗と殘作業は [BACKLOG.md](BACKLOG.md) を參照し、作業時に更新してください。
+state の保護狀態と非破壞の調査手順は [STATE-RECOVERY.md](STATE-RECOVERY.md) を參照してください。
