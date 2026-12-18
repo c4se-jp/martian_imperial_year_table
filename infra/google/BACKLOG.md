@@ -59,7 +59,9 @@
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
 - [ ] OpenTofu state バケットの權限・バージョニングと復舊手順を確認する。
       [調査・讀み取り手順](STATE-RECOVERY.md)に Versioning、7 日 soft delete、
-      noncurrent 世代の讀み取り確認を記錄。繼承 IAM、保持方針、復舊演習は未完了。
+      noncurrent 世代の讀み取り確認、project 繼承の權限調査、保持案、
+      ダミー state の local backend 復舊演習を記錄。實効權限の完全監査、
+      保持案の承認・設定と GCS での隔離復舊演習は未完了。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
 
 ## 費用・濫用對策
