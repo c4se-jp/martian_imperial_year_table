@@ -2,10 +2,15 @@
 
 本番ドメイン `martian-imperial-year-table.c4se.jp` は Firebase Hosting に切替濟みです。
 Google Cloud プロジェクトは `c4se-197915`、Cloud Run のリージョンは `asia-northeast1` です。
-AWS の資源と Route 53 は殘つてゐます。SLO、合成監視、請求アラート、
-初期設定の IaC は未實裝です。
+AWS の資源と Route 53 は殘ってゐます。Cloud Run、Artifact Registry、外形監視と
+一部の Monitoring 設定は OpenTofu で管理しています。UI・REST の可用性 SLO は未設定です。
+Google Cloud は本プロジェクトに月額 3,000 JPY の予算を設定し、50・90・100% の
+通知を確認濟みの Monitoring メール channel に送る設定です。予算超過通知の實際の受信は
+未檢證で、予算は請求の上限ではありません。Firebase Hosting、
+獨自ドメイン、WIF/IAM 等を含む初期設定全體の IaC 管理も未完了です。UI のブラウザー操作と
+監視自體の停止は監視してゐません。
 
-## 構成
+## 構成
 
 Firebase Hosting から Cloud Run の `martian-api` へ `/api/**`、`/graphql`、
 `/mcp` を轉送します。殘りは SPA です。Cloud Run の URL は公開されるため、
@@ -18,8 +23,8 @@ OpenTofu の `region` を變更する場合は同時に變更してください�
 ## 自動デプロイ
 
 `main` への push と `main` 上の手動實行で GitHub Actions が本番にデプロイします。
-GitHub の `production` environment を作成し、必要なら承認者を設定してください。
-設定前に workflow を有効化すると失敗します。既存の OpenTofu state を使ひ、
+GitHub の `production` environment を作成し、必要なら承認者を設定してください。
+設定前に workflow を有効化すると失敗します。既存の OpenTofu state を使ひ、
 別の state や新しいリソースを作らないでください。
 
 GitHub Actions の `production` environment に以下を設定します。
@@ -28,13 +33,13 @@ GitHub Actions の `production` environment に以下を設定します。
 | --- | --- | --- |
 | variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | GitHub OIDC 用 provider の完全名 |
 | variable | `GCP_DEPLOY_SERVICE_ACCOUNT` | デプロイ用サービスアカウントのメールアドレス |
-| variable | `TOFU_STATE_BUCKET` | 既存 state バケット名 |
-| variable | `TOFU_STATE_PREFIX` | 既存 state の prefix |
-| secret | `MONITORING_NOTIFICATION_EMAIL` | 既存の通知先。異なる値では plan が停止する |
+| variable | `TOFU_STATE_BUCKET` | 既存 state バケット名 |
+| variable | `TOFU_STATE_PREFIX` | 既存 state の prefix |
+| secret | `MONITORING_NOTIFICATION_EMAIL` | 既存の通知先。異なる値では plan が停止する |
 | variable | `VITE_GA_MEASUREMENT_ID` | 任意。未設定なら GA 無効 |
 | secret | `MACKEREL_CLIENT_TOKEN` | 任意。未設定なら browser trace 無効 |
 
-Google Cloud 側で Workload Identity Federation を事前に作成し、GitHub の
+Google Cloud 側で Workload Identity Federation を事前に作成し、GitHub の
 `repository_id` と `repository_owner_id`、`ref == 'refs/heads/main'` を
 attribute condition で制限します。`production` environment の利用も信頼條件に
 含め、對應する principal にのみサービスアカウントの `workloadIdentityUser` を付與します。
@@ -44,7 +49,7 @@ plan が參照する IAM・Monitoring 等の讀み取り權限が必要です。
 資源單位で付與し、固定鍵を GitHub に保存しないでください。
 
 PR では OpenTofu の format・validate と plan 檢査の test を實行します。
-本番への plan は認證後の deploy job で作成し、Cloud Run の image 更新以外の
+本番への plan は認證後の deploy job で作成し、Cloud Run の image 更新以外の
 資源變更を檢出すると停止します。インフラ變更は別途 plan をレビューして手動適用します。
 自動デプロイは API を更新してから Hosting を更新し、最後に UI・REST・GraphQL を確認します。
 API と UI は互換性を保つて更新してください。API 更新を開始した後に新しい commit が
@@ -84,36 +89,37 @@ UI の Google Analytics と Mackerel browser trace を使ふ場合は、build �
 本番の設定値は安全な管理場所から取得し、Git に記錄しないでください。
 
 Hosting と Cloud Run のデプロイは別々です。互換性を考慮して順序を決め、問題があれば
-それぞれ以前のリリースに戻します。state や認證情報、plan ファイルは公開しないでください。
+それぞれ以前のリリースに戾します。state や認證情報、plan ファイルは公開しないでください。
 
 ## 新しい環境の初期設定
 
 1. Google Cloud プロジェクト、課金、Firebase Hosting、必要な API を有効にします。
-2. state 用の非公開 Cloud Storage バケットを別途作成し、バージョニングを有効にします。
+2. state 用の非公開 Cloud Storage バケットを別途作成し、バージョニングを有効にします。
 3. `tofu init -backend-config="bucket=STATE_BUCKET" -backend-config="prefix=martian"` を實行します。
 4. `terraform.tfvars.example` を `terraform.tfvars` に複製して編集します。
    初回は例のダミー digest のまま `tofu apply -target=google_artifact_registry_repository.api`
-   でリポジトリを作成できます。target は初回の準備にのみ使ひます。
+   でリポジトリを作成できます。target は初回の準備にのみ使ひます。
 5. `Dockerfile.google` をリポジトリのルートからビルドして公開し、實際の
    イメージ digest を設定して `tofu plan` と `tofu apply` を實行します。
 6. ルートで `npm ci && npm run build` を實行し、同じディレクトリから
    `firebase deploy --only hosting --project PROJECT_ID` を實行します。
 
-## DNS と監視
+## DNS と監視
 
 Route 53 の本番ドメインは Firebase Hosting の A レコードを向いてゐます。
-Firebase の所有權確認 TXT と既存の Google サイト確認 TXT を維持してください。
+Firebase の所有權確認 TXT と既存の Google サイト確認 TXT を維持してください。
 これらの DNS レコードは現時點では OpenTofu 管理外です。
-AWS の CDK 定義には舊 CloudFront 向けレコードが殘つてゐるため、
+AWS の CDK 定義には舊 CloudFront 向けレコードが殘ってゐるため、
 手動で CDK deploy を實行すると本番 DNS に影響するおそれがあります。
-AWS の資源は切り戻し用に殘しており、削除する前に依存關係を確認してください。
+AWS の資源は切り戾し用に殘してをり、削除する前に依存關係を確認してください。
 
 Cloud Monitoring には本番ドメインの UI と REST API を 5 分ごとに檢査する
-uptime check とメール通知が設定されています。通知先と實際の通知を確認してください。
-5 分間、2 地點以上の checker が失敗した場合に通知する設定です。
-これらは SLO やブラウザー操作・MCP widget の合成監視と同等ではありません。
+uptime check とメール通知が設定されています。通知先へのメール到達は一時的な
+uptime check・policy で確認しましたが、既存の UI・REST 各 policy 自體の障礙・復舊通知は
+直接檢證してゐません。5 分間、2 地點以上の checker が失敗した場合に通知する設定です。
+これは可用性 SLO やブラウザー操作・MCP widget の合成監視とは異なります。
 
-REST・GraphQL・MCP の既知の變換結果を手動で確認するには、リポジトリの
+REST・GraphQL・MCP の既知の變換結果を手動で確認するには、リポジトリの
 ルートで次を實行します（Node.js が必要です）。
 
 ```sh
@@ -121,28 +127,30 @@ node scripts/check-api-synthetic.mjs https://martian-imperial-year-table.c4se.jp
 ```
 
 各 API に副作用のない POST を送り、それぞれ結果を表示します。いづれかが失敗
-すると終了狀態 1、不正な引數なら 2 です。定期實行・通知はまだ設定されておらず、
-畫面操作や監視自體の停止も檢知しません。
+すると終了狀態 1、不正な引數なら 2 です。この script 自體の定期實行は設定してゐません。
+REST・GraphQL・MCP の固定入力による變換確認は、別途 5 分ごとの uptime check と
+通知を設定してゐます。畫面操作や監視自體の停止は檢知しません。
 
 REST・GraphQL の固定日時の變換については、5 分ごとの POST uptime check と
-既存メール宛の失敗通知を本番に適用し、設定と 6 地點の最新成功測定値を確認しました。
-別途作成した一時 uptime check・policy の障害・復舊メール受信を確認し、一時資源は
-削除しました。各 policy 自體の障害・復舊通知は未檢證です。
+既存メール宛の失敗通知を本番に適用し、設定と 6 地點の最新成功測定値を確認しました。
+別途作成した一時 uptime check・policy の障礙・復舊メール受信を確認し、一時資源は
+削除しました。通知経路は確認濟みですが、REST・GraphQL 各 policy 自體の障礙・復舊通知は
+未檢證です。
 各 check は HTTP 200 と
 JSONPath の期待値を檢査します。GraphQL の
 `errors` の有無を別途檢査するものではありません。
 
 MCP 向けにも、固定入力を POST し SSE 應答に期待する變換結果の文字列があるかを
-確認する uptime check と通知を本番に適用し、設定と 6 地點の成功測定値を確認しました。
-policy 自體の障害發生・復舊と、障害・復舊メールの受信を確認しました。文字列照合は
+確認する uptime check と通知を本番に適用し、設定と 6 地點の成功測定値を確認しました。
+policy 自體の障礙發生・復舊と、障礙・復舊メールの受信を確認しました。文字列照合は
 JSON-RPC の id・error・isError を檢證せず、應答の空白や形式の變化で失敗し得ます。
-手動 script の構造的な檢證より弱い監視です。ブラウザー操作や監視自體の停止は
+手動 script の構造的な檢證より弱い監視です。ブラウザー操作や監視自體の停止は
 檢査できません。新しい check の實行・通知は
 費用や通知量に影響し得るため、適用前に plan と料金を確認してください。
 6 地點・30 日の假定では 2 check 合計で約 103,680 回/月です。
 [Monitoring の料金表](https://cloud.google.com/products/observability/pricing)では
 uptime check はプロジェクト全體で月 100 萬回まで無料、それ以降は
-1,000 回あたり $0.30 です。既存 check や他の利用、Cloud Run・Hosting 等の
+1,000 回あたり $0.30 です。既存 check や他の利用、Cloud Run・Hosting 等の
 費用もあり、これだけで請求額が無料になるとは限りません。MCP の追加 check も
 同じ假定で約 51,840 回/月を加算します。
 
@@ -150,16 +158,17 @@ Cloud Run が 5 分間に 1 件以上の 5xx を返した場合のアラート�
 集計には遲延があり、
 Firebase Hosting や DNS で失敗して Cloud Run に屆かないリクエスト、
 HTTP 200 に含まれる GraphQL・MCP のエラーは檢知できません。
-通知されたら Cloud Run の request logs と revision、uptime check を確認し、
-設定した通知先に障害・復舊の通知が屆くことを別途檢證してください。
+意圖的な HTTP 500 を送信し、5xx 指標・alert の發生と障礙メール受信、復舊後の
+alert 終了と復舊メール受信を確認しました。通知されたら Cloud Run の request logs と
+revision、uptime check を確認してください。
 
 遲延 dashboard は OpenTofu で定義し、本番に適用しています。Cloud Monitoring の
-`Martian latency` を開き、直近の負荷と障害の時刻を確認します。Cloud Run の圖は
+`Martian latency` を開き、直近の負荷と障礙の時刻を確認します。Cloud Run の圖は
 5 分ごとの revision・HTTP code ごとの p95 の最大値で、全リクエストを合わせた p95
 ではありません。コンテナ內の處理時間なので cold start や Hosting 側の遲延も含みません。
-外形監視の圖は UI と REST それぞれについて、5 分間の checker ごとの最大遲延の
+外形監視の圖は UI と REST それぞれについて、5 分間の checker ごとの最大遲延の
 うち最大値です。こちらも利用者全體の遲延ではありません。請求、アクセス數、
-外形監視の失敗と照合し、遲延が續く場合は Cloud Run logs や revision を調べます。
+外形監視の失敗と照合し、遲延が續く場合は Cloud Run logs や revision を調べます。
 データなしは高速・正常を意味しません。遲延の通知閾値と SLO はまだ設定していません。
 
 ## 殘作業

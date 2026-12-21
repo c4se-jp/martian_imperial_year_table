@@ -14,7 +14,7 @@ Web UI のローカル計算、REST API、MCP は從來通りです。
 スキーマの正本は `graphql/schema.graphql` にあり、標準の introspection でも取得できます。
 公開ドキュメントは `/docs/graphql` です。API の build・開發起動・test 時に
 `generate:graphql-schema` がサーバー用 TypeScript を生成し、Lambda に埋め込みます。
-Web UI は同じ正本から `generate:graphql-doc` で型・引數・説明・初期値を生成します。
+Web UI は同じ正本から `generate:graphql-doc` で型・引數・說明・初期値を生成します。
 GET、Mutation、Subscription、batch request は提供しません。
 
 ```sh
@@ -43,11 +43,11 @@ curl http://localhost:3000/graphql \
 實行時の入力エラーは HTTP 200 の `errors` に入り、該當する nullable な變換結果が `null` になります。
 `extensions.code` は `BAD_USER_INPUT`、`OUT_OF_RANGE`、`INTERNAL_SERVER_ERROR` を使用します。
 構文・型檢證エラーは GraphQL 標準の形式です。HTTP 200 でも `errors` を確認してください。
-內部例外の詳細は返さず、既存の telemetry に記錄します。
+內部例外の詳細は返さず、既存の telemetry に記錄します。
 
 公開 API の負荷を制限するため、JSON body は16 KiB、GraphQL 文書は2048 token、
 fragment 展開を含む選擇は256個、深さは12までとします。introspection もこの制限に從ひます。
-CloudFront は `/graphql` を既存 Lambda へ轉送し、キャッシュしません。
+CloudFront は `/graphql` を既存 Lambda へ轉送し、キャッシュしません。
 
 ## Entry Point
 

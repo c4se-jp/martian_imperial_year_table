@@ -28,7 +28,7 @@ CloudFront の全 behavior に HSTS (`max-age=31536000`)、`nosniff`、`Referrer
 
 CSP は `Content-Security-Policy` で強制します。報吿先は設定してゐないため、ブラウザーの開發者ツールで違反を確認してください。GA は廣吿機能なし、Mackerel は browser trace の送信先を想定します。インラインスタイルは現在許可しますが、インラインスクリプトや `unsafe-eval` は許可しません。
 
-CSP 變更後は、GA と Mackerel の環境變數を設定した build を含めて、全畫面、主な操作、ダウンロード、直接 URL、テーマ復元、GA と Mackerel の通信をブラウザーで確認します。API と MCP の CORS・エラー・OPTIONS、および MCP 對應ホストでの widget も確認します。問題時は同じ値を `Content-Security-Policy-Report-Only` に戻す變更を deploy し、違反を調査してください。HSTS はブラウザーに保存され、deploy の差し戻しでは卽時に解除されません。
+CSP 變更後は、GA と Mackerel の環境變數を設定した build を含めて、全畫面、主な操作、ダウンロード、直接 URL、テーマ復元、GA と Mackerel の通信をブラウザーで確認します。API と MCP の CORS・エラー・OPTIONS、および MCP 對應ホストでの widget も確認します。問題時は同じ値を `Content-Security-Policy-Report-Only` に戾す變更を deploy し、違反を調査してください。HSTS はブラウザーに保存され、deploy の差し戾しでは卽時に解除されません。
 
 CDK の設定檢證は、リポジトリ直下で `npm run build` した後、このディレクトリで `npm test` を實行します。
 
@@ -36,15 +36,15 @@ CDK の設定檢證は、リポジトリ直下で `npm run build` した後、�
 
 HTTP API の `$default` stage では、全利用者に共通の目標として每秒 10 リクエスト、burst 20 リクエストを設定します。`/api/*`、`/graphql`、`/mcp` と API Gateway への直接アクセスが對象です。超過時は `429` が返ることがあります。制限はベストエフォートであり、嚴密な上限ではありません。
 
-API Lambda の予約同時實行數は 10 です。上限到達時には API Gateway から 5xx が返る場合があります。これらの設定は Lambda への負荷を抑へますが、利用者別の制限や AWS 請求額の上限ではありません。API Gateway の `4XX`・`5XX`、Lambda の `Throttles`・`ConcurrentExecutions`・`Duration`、請求額を監視し、通常利用に支障がある場合は設定を見直してください。
+API Lambda の予約同時實行數は 10 です。上限到達時には API Gateway から 5xx が返る場合があります。これらの設定は Lambda への負荷を抑へますが、利用者別の制限や AWS 請求額の上限ではありません。API Gateway の `4XX`・`5XX`、Lambda の `Throttles`・`ConcurrentExecutions`・`Duration`、請求額を監視し、通常利用に支障がある場合は設定を見直してください。
 
-## 合成監視
+## 合成監視
 
 `imdt-transform-check` は1時間ごとに變換畫面、七曜表、REST API、MCP、GraphQL を檢查します。固定日時の變換結果を照合し、七曜表では描畫、月送り、SVG ダウンロードを確認します。各檢查が失敗しても後續を試み、最後に失敗をまとめて報吿します。Canary 自體のタイムアウトやブラウザーの起動失敗などでは全檢查を完了できない場合があります。
 
 通知を受けたら CloudWatch の Synthetics canaries で `imdt-transform-check` の失敗した實行を開き、ステップ結果の `transform`、`calendar`、`restApi`、`mcp`、`graphql` を確認します。失敗したステップの理由とログに期待値・實際値またはエラーを記錄します。變換畫面はさらに `navigateToTransform`、`inputGregorianDate`、`verifyMartianDate` に分かれます。必要に應じて實行のスクリーンショットと CloudWatch Logs を確認してください。Canary 全體の失敗アラームは共通で、ステップごとの通知ではありません。
 
-`executeStep` はステップの成功率・所要時間メトリクスとレポートを出力します。ステップ名はメトリクスのディメンションにもなるため、名前を變へると時系列が分かれます。詳細は [AWS の Node.js Canary ライブラリ仕様](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Library_function_Nodejs.html)を參照してください。
+`executeStep` はステップの成功率・所要時間メトリクスとレポートを出力します。ステップ名はメトリクスのディメンションにもなるため、名前を變へると時系列が分かれます。詳細は [AWS の Node.js Canary ライブラリ仕様](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Library_function_Nodejs.html)を參照してください。
 
 ## 変更可能なパラメータ
 

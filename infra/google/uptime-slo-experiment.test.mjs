@@ -8,13 +8,13 @@ const classify = (points, overrides = {}) => classifyWindow({
   start: 100, end: 300, cutoff: 320, locations, points, ...overrides,
 });
 
-test('全成功と 1 地點失敗は good、2 地點失敗は bad', () => {
+test('全成功と 1 地點失敗は good、2 地點失敗は bad', () => {
   assert.equal(classify([point('a', true), point('b', true), point('c', true)]).status, 'good');
   assert.equal(classify([point('a', false), point('b', true), point('c', true)]).status, 'good');
   assert.equal(classify([point('a', false), point('b', false), point('c', true)]).status, 'bad');
 });
 
-test('缺損は成功とみなさず、2 地點失敗が確定してゐれば bad', () => {
+test('缺損は成功とみなさず、2 地點失敗が確定してゐれば bad', () => {
   assert.deepEqual(classify([]), { status: 'unknown', failed: 0, unknown: locations });
   assert.deepEqual(classify([point('a', false), point('b', true)]), {
     status: 'unknown', failed: 1, unknown: ['c'],
@@ -37,14 +37,14 @@ test('同一時刻の矛盾は判定不能で、後の時刻の結果があれ�
   assert.equal(classify([...points, point('a', true, 160)]).status, 'good');
 });
 
-test('窓の開始を含み終了を含まない、締切後の到着は含めない', () => {
+test('窗の開始を含み終了を含まない、締切後の到着は含めない', () => {
   const points = [point('a', true, 100), point('b', true, 299),
     point('c', true, 300), point('c', true, 200, 321)];
   assert.deepEqual(classify(points), { status: 'unknown', failed: 0, unknown: ['c'] });
   assert.equal(classify(points, { cutoff: 321 }).status, 'good');
 });
 
-test('複數點が窓境界を跨ぐ場合、地點ごとに窓内だけで最新點を選ぶ', () => {
+test('複數點が窗境界を跨ぐ場合、地點ごとに窗内だけで最新點を選ぶ', () => {
   const points = [point('a', true, 295), point('a', false, 305),
     point('b', true, 290), point('b', false, 310), point('c', true, 280)];
   assert.equal(classify(points).status, 'good');

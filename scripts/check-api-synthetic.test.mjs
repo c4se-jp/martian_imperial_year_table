@@ -28,7 +28,7 @@ const requests = (overrides = {}) => async (url, options) => {
   throw new Error(`不明な path: ${path}`);
 };
 
-test("REST・GraphQL・MCP の既知の變換を檢證する", async () => {
+test("REST・GraphQL・MCP の既知の變換を檢證する", async () => {
   assert.deepEqual(await checkApi("https://example.com", requests()), [
     { name: "REST", ok: true }, { name: "GraphQL", ok: true }, { name: "MCP", ok: true },
   ]);

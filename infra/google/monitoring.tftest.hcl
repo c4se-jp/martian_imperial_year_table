@@ -63,6 +63,6 @@ run "conversion_checks" {
       google_monitoring_alert_policy.conversion[key].conditions[0].condition_threshold[0].threshold_value == 1 &&
       google_monitoring_alert_policy.conversion[key].conditions[0].condition_threshold[0].duration == "300s"
     ])
-    error_message = "API 變換監視の設定が期待と異なります。"
+    error_message = "API 變換監視の設定が期待と異なります。"
   }
 }

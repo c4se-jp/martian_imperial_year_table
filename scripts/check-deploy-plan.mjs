@@ -66,7 +66,7 @@ for (const drift of plan.resource_drift ?? []) {
   if (drift.type === "google_monitoring_uptime_check_config" &&
       isDeepStrictEqual(drift.change.actions, ["update"]) &&
       drift.change.before && drift.change.after) {
-    // 既定の全地點と空 user_labels は null または空の集合で返る。
+    // 既定の全地點と空 user_labels は null または空の集合で返る。
     const normalizeUptime = (value) => ({
       ...value,
       selected_regions: value.selected_regions ?? [],
@@ -77,7 +77,7 @@ for (const drift of plan.resource_drift ?? []) {
   if (drift.address === "google_artifact_registry_repository.api" &&
       isDeepStrictEqual(drift.change.actions, ["update"]) &&
       drift.change.before && drift.change.after) {
-    // image の push で變はる computed-only の更新日時だけを無視する。
+    // image の push で變はる computed-only の更新日時だけを無視する。
     const { update_time: _beforeTime, ...before } = drift.change.before;
     const { update_time: _afterTime, ...after } = drift.change.after;
     if (isDeepStrictEqual(before, after)) continue;

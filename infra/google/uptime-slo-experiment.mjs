@@ -1,12 +1,12 @@
-// 本番監視には接續しない、5 分窓の集約規則を比較するための試作品。
-// 時刻は UTC の Unix ミリ秒。窓は [start, end)、cutoff は取込完了時刻。
+// 本番監視には接續しない、5 分窗の集約規則を比較するための試作品。
+// 時刻は UTC の Unix ミリ秒。窗は [start, end)、cutoff は取込完了時刻。
 export function classifyWindow({ start, end, cutoff, locations, points }) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end ||
       !Number.isFinite(cutoff) || cutoff < end ||
       !Array.isArray(locations) || locations.length < 2 ||
       locations.some((location) => typeof location !== 'string' || !location) ||
       new Set(locations).size !== locations.length || !Array.isArray(points)) {
-    throw new Error('窓・締切・測定地點の指定が不正です');
+    throw new Error('窗・締切・測定地點の指定が不正です');
   }
 
   const expected = new Set(locations);
