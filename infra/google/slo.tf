@@ -141,7 +141,7 @@ resource "google_cloud_run_v2_job_iam_member" "slo_scheduler_invoker" {
 
 resource "google_cloud_scheduler_job" "slo_collector" {
   name             = "martian-slo-collector"
-  description      = "五分窗の外形監視結果を集約してSLO指標を書き込む。"
+  description      = "五分窗の外形監視結果を集約してSLO指標を書き込む。"
   schedule         = "*/5 * * * *"
   time_zone        = "Etc/UTC"
   region           = var.region
@@ -175,7 +175,7 @@ resource "google_monitoring_alert_policy" "slo_data_incomplete" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "SLOの5分窗で6地点すべての明確な測定値を取得できませんでした。外形監視とSLO集約Jobのログを確認してください。"
+    content   = "SLOの5分窗で6地点すべての明確な測定値を取得できませんでした。外形監視とSLO集約Jobのログを確認してください。"
   }
 
   conditions {
