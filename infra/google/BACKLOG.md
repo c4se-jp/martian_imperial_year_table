@@ -20,17 +20,20 @@
       既存の各 uptime policy 自體の障礙・復舊通知を直接檢證したわけではない。
 - [ ] 監視結果の缺損や監視自體の障礙を検知・通知する。
 - [ ] UI と REST の可用性 SLO を設計・設定する。暫定案は各 99%、過去 30 日。
-      集約規則・5 分閒隔・缺損時の判定を決定し、OpenTofu 定義と専用集約器を追加。
-      6 地點のうち 2 地點以上の失敗を不良窓とし、6 地點の測定が揃はない窓も不良とする。
+      集約規則・5 分閒隔・缺損時の判定を決定し、OpenTofu 定義と專用集約器を追加。
+      6 地點のうち 2 地點以上の失敗を不良窗とし、6 地點の測定が揃はない窗も不良とする。
       10 分遅延後に集約し、UI・REST 各 99%、rolling 30 日の SLO とする。
-      Cloud Run Job・Cloud Scheduler・IAM・欠損/停止 alert はまだ本番に適用してゐない。
-      初回 apply の個別 plan と權限變更のレビュー、集約器の障礙/欠損ケースの確認、
-      custom metric が 30 日蓄積するまでの運用確認が殘る。集約器は 24 時間以内の
-      欠損窓を補完するが、それより長い停止では過去窓が欠けるため SLO 値の扱ひを記錄する。
-      [SLO 調査メモ](SLO.md)に測定規則・実装・制約を記錄。
+      Cloud Run Job・Cloud Scheduler・IAM・缺損/停止 alert はまだ本番に適用してゐない。
+      2026-12-22 に既存 state に對する plan を作成し、18 create・0 update・0 destroy を確認。
+      Cloud Scheduler API 有効化と project-level `roles/monitoring.viewer` /
+      `roles/monitoring.metricWriter` を含む。適用は個別 plan 承認後。
+      初回 apply の個別 plan と權限變更のレビュー、集約器の障礙/缺損ケースの確認、
+      custom metric が 30 日蓄積するまでの運用確認が殘る。集約器は 24 時閒以內の
+      缺損窗を補完するが、それより長い停止では過去窗が缺けるため SLO 値の扱ひを記錄する。
+      [SLO 調査メモ](SLO.md)に測定規則・實裝・制約を記錄。
       2026-12-21 の直近 30 日分讀み取りでは、UI・REST とも 6 地點あるが、
       各地點の記録窗は 4,019〜4,023 / 8,640。最初の點は 12 月 7 日で、
-      30 日分の履歴はまだない。各窗に複數點があるため、集約値を SLO の判定と
+      30 日分の履歷はまだない。各窗に複數點があるため、集約値を SLO の判定と
       みなすこともできない。詳細は [SLO 調査メモ](SLO.md)を參照。
 - [ ] 變換畫面、七曜表、月送り、SVG ダウンロード、REST、GraphQL、MCP の
       合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
@@ -51,7 +54,7 @@
 - [ ] Cloud Run の遲延アラートの必要性・閾値を判斷する。
 
 監視結果缺損について、Google の metric-absence の說明は uptime check の
-`check_passed` に metric-absence を使はないよう案内してゐる。監視停止を見逃さない
+`check_passed` に metric-absence を使はないよう案內してゐる。監視停止を見逃さない
 ための別の heartbeat と、その heartbeat 自體の缺損檢知を檢討する。
 
 ## DNS と IaC

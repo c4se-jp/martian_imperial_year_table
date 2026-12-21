@@ -92,7 +92,7 @@ resource "google_cloud_run_v2_job" "slo_collector" {
       timeout         = "300s"
 
       containers {
-        image = var.slo_collector_image
+        image = "${var.region}-docker.pkg.dev/${var.project_id}/martian-api/slo-collector@${var.slo_collector_image_digest}"
         env {
           name  = "PROJECT_ID"
           value = var.project_id
@@ -125,6 +125,12 @@ resource "google_service_account" "slo_scheduler" {
   display_name = "Martian SLO Cloud Scheduler"
 }
 
+resource "google_project_service" "cloud_scheduler" {
+  project            = var.project_id
+  service            = "cloudscheduler.googleapis.com"
+  disable_on_destroy = false
+}
+
 resource "google_cloud_run_v2_job_iam_member" "slo_scheduler_invoker" {
   project  = var.project_id
   location = google_cloud_run_v2_job.slo_collector.location
@@ -135,11 +141,12 @@ resource "google_cloud_run_v2_job_iam_member" "slo_scheduler_invoker" {
 
 resource "google_cloud_scheduler_job" "slo_collector" {
   name             = "martian-slo-collector"
-  description      = "五分窓の外形監視結果を集約してSLO指標を書き込む。"
+  description      = "五分窗の外形監視結果を集約してSLO指標を書き込む。"
   schedule         = "*/5 * * * *"
   time_zone        = "Etc/UTC"
   region           = var.region
   attempt_deadline = "320s"
+  depends_on       = [google_project_service.cloud_scheduler]
 
   retry_config {
     retry_count          = 1
@@ -168,7 +175,7 @@ resource "google_monitoring_alert_policy" "slo_data_incomplete" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "SLOの5分窓で6地点すべての明確な測定値を取得できませんでした。外形監視とSLO集約Jobのログを確認してください。"
+    content   = "SLOの5分窗で6地点すべての明確な測定値を取得できませんでした。外形監視とSLO集約Jobのログを確認してください。"
   }
 
   conditions {
@@ -196,7 +203,7 @@ resource "google_monitoring_alert_policy" "slo_collector_absent" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "SLO集約指標が15分以上届いていません。Cloud Scheduler、Cloud Run Job、Monitoring APIの状態を確認してください。欠けた窓はJob復旧後に補完します。"
+    content   = "SLO集約指標が15分以上届いていません。Cloud Scheduler、Cloud Run Job、Monitoring APIの状態を確認してください。缺けた窗はJob復旧後に補完します。"
   }
 
   conditions {

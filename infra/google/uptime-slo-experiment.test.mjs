@@ -44,7 +44,7 @@ test('窗の開始を含み終了を含まない、締切後の到着は含め�
   assert.equal(classify(points, { cutoff: 321 }).status, 'good');
 });
 
-test('複數點が窗境界を跨ぐ場合、地點ごとに窗内だけで最新點を選ぶ', () => {
+test('複數點が窗境界を跨ぐ場合、地點ごとに窗內だけで最新點を選ぶ', () => {
   const points = [point('a', true, 295), point('a', false, 305),
     point('b', true, 290), point('b', false, 310), point('c', true, 280)];
   assert.equal(classify(points).status, 'good');

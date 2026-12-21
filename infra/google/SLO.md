@@ -19,7 +19,7 @@
 - 2026-12-13 14:46 UTC から 2026-12-14 14:46 UTC の Monitoring API
   `check_passed` を讀み取り、UI と REST のそれぞれで 6 つの `checker_location` を確認。
   この期閒の返却値に `false` はなかった。これは障礙時の判定を檢證したことにはならない。
-- 設定の週期は 300 秒だが、讀み取った一部の系列には各週期内に 10 秒閒隔の
+- 設定の週期は 300 秒だが、讀み取った一部の系列には各週期內に 10 秒閒隔の
   複數點がある。點數をそのまま checker 數や試行回數とみなさない。
   API のページ分割でも同一系列が複數に分かれ得る。
 - 2026-12-20 15:15 UTC から 2026-12-21 15:15 UTC の `check_passed` を
@@ -32,9 +32,9 @@
   6 地點あるが、點が記録されてゐる窗は地點ごとに 4,019〜4,023 個で、30 日分の
   8,640 窗に足りない。最初の點は 2026-12-07 16:05 または 16:10 UTC であり、
   それより前に 4,618〜4,619 窗が缺損してゐる。最初の點以降にも地點ごとに 0〜3 窗の
-  缺損がある。全期閒を覆ふ 30 日の SLO を評価するだけの履歴はまだない。
+  缺損がある。全期閒を覆ふ 30 日の SLO を評価するだけの履歷はまだない。
   `fraction < 1` の窗は UI で 5、REST で 6 あった。各 5 分窗に複數の元の點があるため、
-  これは「窗内に false の點が一つ以上あった」集計であり、窗の最終結果や SLO の bad
+  これは「窗內に false の點が一つ以上あった」集計であり、窗の最終結果や SLO の bad
   判定とはみなさない。
 - 2026-12-14 に過去の實データを試作品に通した。各 check について 6 地點、
   UTC で區切った連續 23 時閒・276 窗はすべて `good` だった。
@@ -48,7 +48,7 @@
   標本では地點により測定時刻が數分ずれ、窗の境界を跨ぎ得る。
   複數點が發生する理由と、それらが獨立した試行かどうかは未確定。
 - [SLO API](https://cloud.google.com/monitoring/api/ref_v3/rest/v3/services.serviceLevelObjectives)
-  の `goodBadMetricFilter` は窗内に `true` が一つでもあれば good。
+  の `goodBadMetricFilter` は窗內に `true` が一つでもあれば good。
   複數 checker の BOOL をそのまま渡すと、一地點の成功で他地點の失敗を隱し得る。
 - 同 API の request-based ratio は DELTA または CUMULATIVE の數値系列を要求する。
   `check_passed` は BOOL の GAUGE なので直接は使へない。
@@ -59,49 +59,51 @@
 
 UI・REST はそれぞれ 99%、過去 30 日、5 分窗の window-based SLO とする。
 既存 uptime alert と同じく、6 地點中 2 地點以上で失敗した窗を不良とする。
-各地點では窗内の最新測定點を一票とし、同一時刻に矛盾する點があればその窓は不良とする。
-10 分以上前に終はつた窓だけを讀み、遲延到着の餘裕を取る。測定時刻で
-`[start, end)` の窓に分ける。
+各地點では窗內の最新測定點を一票とし、同一時刻に矛盾する點があればその窗は不良とする。
+10 分以上前に終はつた窗だけを讀み、遲延到着の餘裕を取る。測定時刻で
+`[start, end)` の窗に分ける。
 
-6 地點すべての値が一意に決まらない窓は成功率から除外せず、不良として記録する。
-測定値が缺けた窓や checker 數が 6 以外の窓も同じ扱ひにする。入力缺損は別の alert で
-通知する。集約器が停止して指標が 15 分以上出ない場合は metric-absence alert で通知する。
-Job 復舊後は、最後に記録した窓の次から順に未處理窓を補完する。古い point の書き込みと
-再處理量を抑へるため、補完は直近 24 時間に限る。それより長い停止では
-古い窓を埋め直せず、30 日 SLO のデータ被覆に穴が殘る。停止アラートが出た場合は、
-運用記録に停止期間を殘し、被覆不足のあいだ SLO 値を可用性の判定に使はない。
+6 地點すべての値が一意に決まらない窗は成功率から除外せず、不良として記録する。
+測定値が缺けた窗や checker 數が 6 以外の窗も同じ扱ひにする。入力缺損は別の alert で
+通知する。集約器が停止して指標が 15 分以上出ない場合は metric-absence alert で通知する。
+Job 復舊後は、最後に記録した窗の次から順に未處理窗を補完する。古い point の書き込みと
+再處理量を抑へるため、補完は直近 24 時閒に限る。それより長い停止では
+古い窗を埋め直せず、30 日 SLO のデータ被覆に穴が殘る。停止アラートが出た場合は、
+運用記録に停止期閒を殘し、被覆不足のあいだ SLO 値を可用性の判定に使はない。
 
 ## 實裝
 
-`slo-collector.mjs` は Cloud Run Job 用の集約器で、Monitoring API から UI・REST の
+`slo-collector.mjs` は Cloud Run Job 用の集約器で、Monitoring API から UI・REST の
 `check_passed` を讀み、Cloud Monitoring の BOOL custom metric を書く。
-集約良好指標を SLO に、入力完全性指標を欠損通知に使ふ。
-`Dockerfile.slo` で専用 image を作り、API image の自動更新から分離する。
-`slo.tf` には 2 つの custom service と 99%・30 日 SLO、metric descriptor、5 分間隔の
-Cloud Scheduler、Cloud Run Job、実行用と起動用 service account、IAM、缺損・停止 alert を定義した。
+集約良好指標を SLO に、入力完全性指標を缺損通知に使ふ。
+`Dockerfile.slo` で專用 image を作り、API image の自動更新から分離する。
+`slo.tf` には 2 つの custom service と 99%・30 日 SLO、metric descriptor、5 分閒隔の
+Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、缺損・停止 alert を定義した。
 
 設定追加は現在の deploy plan checker が拒否するため、自動 deploy の許可範圍を擴げず、
-本番の個別 plan を確認して手動 apply する。Cloud Scheduler API の有効化も必要。
-本番 state・API を讀めてゐないため、資源の作成と本番 plan の確認は未實施。
-現在の sandbox から gcloud credential DB にアクセスできず、OpenTofu provider registry も
-DNS 解決できなかった。適用後も新しい custom metric の rolling 30 日分が蓄積するまでは、
-十分な 30 日 SLO 値を評価できない。
+本番の個別 plan を確認して手動 apply する。Cloud Scheduler API の有効化もこの plan に含む。
+2026-12-22 に既存 state `gs://c4se-197915-martian-tofu-state/martian` を使つて plan を作成し、
+18 resource create、0 update、0 destroy を確認した。内訳は Cloud Scheduler API、SLO service・
+SLO・metric descriptor、Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、
+Job 專用 invoker、4 つの alert policy。既存の API image、監視文言、Hosting 設定には變更がない。
+本番 apply は未實施であり、project-wide Monitoring role を含む個別 plan の承認が必要。
+適用後も新しい custom metric の rolling 30 日分が蓄積するまでは、十分な 30 日 SLO 値を評価できない。
 
-集約器が設定どほりに動くかは、本番に接續する前に正常・1 地點失敗・2 地點失敗・
-一部缺損・全缺損・窓境界・遲延データを含むデータで確認する。実測測定値の發生時刻から
+集約器が設定どほりに動くかは、本番に接續する前に正常・1 地點失敗・2 地點失敗・
+一部缺損・全缺損・窗境界・遲延データを含むデータで確認する。實測測定値の發生時刻から
 到着時刻は分からないので、10 分の cut-off が適切かは継續して確認する。
 
 ### 旧集約規則の試作品
 
 `uptime-slo-experiment.mjs` は外部への讀み書きを行はない試作品で、
 本番の SLO や通知には接續していない。固定された地點集合と締切を入力として、
-各地點の窗内の最新點を一票とし、同時刻に矛盾する點は判定不能とする。
+各地點の窗內の最新點を一票とし、同時刻に矛盾する點は判定不能とする。
 2 地點以上の失敗が確定すれば `bad`、それ以外で缺損・矛盾があれば `unknown`、
 全地點が判定可能で失敗が 1 地點以下なら `good` とする。
-窓は開始を含み終了を含まず、締切後に到着した點は採用しない。
+窗は開始を含み終了を含まず、締切後に到着した點は採用しない。
 
 `node --test infra/google/uptime-slo-experiment.test.mjs` で旧試作品の判定規則を
-人工データで確認できる。これは現行集約器の動作確認ではない。現在の集約器の正常・障礙・
-缺損・窓境界・遲延到着の確認は、本番 apply 前に別途必要である。
+人工データで確認できる。これは現行集約器の動作確認ではない。現在の集約器の正常・障礙・
+缺損・窗境界・遲延到着の確認は、本番 apply 前に別途必要である。
 
 SLO 集約・監視停止檢知の資源定義は追加したが、本番への適用と動作確認は未完了。

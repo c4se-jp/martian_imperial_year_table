@@ -35,13 +35,14 @@ variable "api_image" {
   }
 }
 
-variable "slo_collector_image" {
+variable "slo_collector_image_digest" {
   type        = string
-  description = "SLO 集約 Job 專用イメージの digest"
+  description = "SLO 集約 Job 專用イメージの digest。更新時は別途 plan を適用する。"
+  default     = "sha256:ada638f377fecba827e9105bf190dea148310e62330cadef1d7b024022a945f0"
 
   validation {
-    condition     = can(regex("@sha256:[0-9a-f]{64}$", var.slo_collector_image))
-    error_message = "slo_collector_image は sha256 digest で指定してください。"
+    condition     = can(regex("^sha256:[0-9a-f]{64}$", var.slo_collector_image_digest))
+    error_message = "slo_collector_image_digest は sha256 digest で指定してください。"
   }
 }
 
