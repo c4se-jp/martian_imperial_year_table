@@ -15,7 +15,7 @@
 ## 實測と制約
 
 - 2026-12-21 UTC に Cloud Monitoring API の `projects/c4se-197915/services` を讀み取り、
-  サービス一覧が空 (`{}`) であることを確認。SLO service は本番に作成されてゐない。
+  サービス一覧が空 (`{}`) であることを確認。SLO service は本番に作成されてゐない。
 - 2026-12-13 14:46 UTC から 2026-12-14 14:46 UTC の Monitoring API
   `check_passed` を讀み取り、UI と REST のそれぞれで 6 つの `checker_location` を確認。
   この期閒の返却値に `false` はなかった。これは障礙時の判定を檢證したことにはならない。
@@ -61,13 +61,15 @@ UI・REST はそれぞれ 99%、過去 30 日、5 分窗の window-based SLO と
 既存 uptime alert と同じく、6 地點中 2 地點以上で失敗した窗を不良とする。
 uptime check は `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` の
 region を明示し、Google の既定 region 集合の變更で地理的範圍が擴がらないやうにする。
-各 region 內の checker 數は變はり得るため、6 地點でなくなつた場合は
-`EXPECTED_CHECKER_COUNT` も更新する。
+`selected_regions` の enum 數は checker location の數ではない。[Google API の定義](https://github.com/googleapis/googleapis/blob/master/google/monitoring/v3/uptime.proto#L537-L542)
+でも region により checker location 數が異なる。2026-12-21 の讀み取りでは、この check の
+`checker_location` が UI・REST とも6地點あつたため、`EXPECTED_CHECKER_COUNT` は6とする。
+今後の checker location 數變更時は、この値も更新する。
 各地點では窗內の最新測定點を一票とし、同一時刻に矛盾する點があればその窗は不良とする。
 10 分以上前に終はった窗だけを讀み、遲延到着の餘裕を取る。測定時刻で
 `[start, end)` の窗に分ける。
 
-6 地點すべての値が一意に決まらない窗は成功率から除外せず、不良として記録する。
+6 地點すべての値が一意に決まらない窗は成功率から除外せず、不良として記録する。
 測定値が缺けた窗や checker 數が 6 以外の窗も同じ扱ひにする。入力缺損は別の alert で
 通知する。集約器が停止して指標が 15 分以上出ない場合は metric-absence alert で通知する。
 Job 復舊後は、最後に記録した窗の次から順に未處理窗を補完する。古い point の書き込みと
@@ -87,12 +89,12 @@ Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、
 設定追加は現在の deploy plan checker が拒否するため、自動 deploy の許可範圍を擴げず、
 本番の個別 plan を確認して手動 apply する。Cloud Scheduler API の有效化もこの plan に含む。
 2026-12-21 16:24 UTC（2026-12-22 01:24 JST）に既存 state
-`gs://c4se-197915-martian-tofu-state/martian` を使って plan を作成し、
+`gs://c4se-197915-martian-tofu-state/martian` を使って plan を作成し、
 18 resource create、0 update、0 destroy を確認した。內譯は Cloud Scheduler API、SLO service・
 SLO・metric descriptor、Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、
 Job 專用 invoker、4 つの alert policy。既存の API image、監視文言、Hosting 設定には變更がない。
-この plan は region を明示する前の設定に對するため、現在の設定には適用できない。
-本番 apply 前に新しい plan を作成してレビューする。
+この plan は region指定と監視文言修正前の設定に對するため、現在の設定には適用できない。
+本番 apply 前に新しい plan を作成してレビューする。
 本番 apply は未實施であり、project-wide Monitoring role を含む個別 plan の承認が必要。
 適用後も新しい custom metric の rolling 30 日分が蓄積するまでは、十分な 30 日 SLO 値を評価できない。
 
