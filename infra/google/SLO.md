@@ -68,6 +68,8 @@ region pin 適用後に實際の checker 數を確認し、異なる場合はこ
 各地點では窗內の最新測定點を一票とし、同一時刻に矛盾する點があればその窗は不良とする。
 10 分以上前に終はった窗だけを讀み、遲延到着の餘裕を取る。測定時刻で
 `[start, end)` の窗に分ける。
+Cloud Monitoring API の讀み取り範圍は `(startTime, endTime]` のため、集約器は窓の開始より
+1 ms 前から讀み、取得後に `[start, end)` で分類する。境界時刻の點は後續の窓だけに含める。
 
 6 地點すべての値が一意に決まらない窗は成功率から除外せず、不良として記録する。
 測定値が缺けた窗や checker 數が 6 以外の窗も同じ扱ひにする。入力缺損は別の alert で
@@ -76,6 +78,8 @@ Job 復舊後は、最後に記録した窗の次から順に未處理窗を補�
 再處理量を抑へるため、補完は直近 24 時閒に限る。それより長い停止では
 古い窗を埋め直せず、30 日 SLO のデータ被覆に穴が殘る。停止アラートが出た場合は、
 運用記録に停止期閒を殘し、被覆不足のあいだ SLO 値を可用性の判定に使はない。
+Monitoring API の應答に `executionErrors` または `unreachable` があれば、窓を書き込まず
+集約を失敗させる。讀み取りが復舊すれば、未記録の同じ窓を次の實行で再處理する。
 
 ## 實裝
 
@@ -95,6 +99,8 @@ Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、
 Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、Job 專用 invoker、
 4 つの alert policy。既存の API image、5xx alert、latency dashboard、Hosting には變更がない。
 本番 apply は未實施であり、project-wide Monitoring role を含む個別 plan の承認が必要。
+この plan は custom service の `service_id` 指定を修正する前に作成したため、applyには使はず、
+現行設定から plan を作り直して確認する。
 適用後も新しい custom metric の rolling 30 日分が蓄積するまでは、十分な 30 日 SLO 値を評価できない。
 
 集約器が設定どほりに動くかは、本番に接續する前に正常・1 地點失敗・2 地點失敗・

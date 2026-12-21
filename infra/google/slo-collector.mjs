@@ -1,3 +1,5 @@
+import { listTimeSeries, readAndWriteWindow, windowMs } from "./slo-collector-core.mjs";
+
 const projectId = requiredEnv("PROJECT_ID");
 const expectedCheckerCount = Number(requiredEnv("EXPECTED_CHECKER_COUNT"));
 const checks = {
@@ -5,7 +7,6 @@ const checks = {
   rest: requiredEnv("REST_UPTIME_CHECK_ID"),
 };
 
-const windowMs = 5 * 60 * 1000;
 const ingestionDelayMs = 10 * 60 * 1000;
 const maxBackfillAgeMs = 24 * 60 * 60 * 1000;
 const maxWindowsPerRun = 6;
@@ -44,8 +45,15 @@ for (const [service, checkId] of Object.entries(checks)) {
   }
 
   for (const end of ends) {
-    const result = await readWindow(checkId, end, token);
-    await writeWindow(service, end, result, token);
+    const result = await readAndWriteWindow({
+      service,
+      checkId,
+      end,
+      token,
+      projectId,
+      expectedCheckerCount,
+      writeWindowFn: writeWindow,
+    });
     console.log(JSON.stringify({
       service,
       windowEnd: new Date(end).toISOString(),
@@ -74,31 +82,15 @@ async function getAccessToken() {
   return body.access_token;
 }
 
-async function listTimeSeries(filter, start, end, token) {
-  const url = new URL(`https://monitoring.googleapis.com/v3/projects/${projectId}/timeSeries`);
-  url.searchParams.set("filter", filter);
-  url.searchParams.set("interval.startTime", new Date(start).toISOString());
-  url.searchParams.set("interval.endTime", new Date(end).toISOString());
-  url.searchParams.set("view", "FULL");
-  url.searchParams.set("pageSize", "1000");
-
-  const series = [];
-  while (true) {
-    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-    const body = await response.json();
-    if (!response.ok) {
-      throw new Error(`Cloud Monitoring timeSeries.list failed: ${response.status} ${JSON.stringify(body)}`);
-    }
-    if (Array.isArray(body.timeSeries)) series.push(...body.timeSeries);
-    if (!body.nextPageToken) break;
-    url.searchParams.set("pageToken", body.nextPageToken);
-  }
-  return series;
-}
-
 async function latestWrittenWindow(service, token, now) {
   const filter = `metric.type = "${goodMetricType}" AND metric.label.service = "${service}"`;
-  const series = await listTimeSeries(filter, now - 31 * 24 * 60 * 60 * 1000, now, token);
+  const series = await listTimeSeries({
+    projectId,
+    filter,
+    start: now - 31 * 24 * 60 * 60 * 1000,
+    end: now,
+    token,
+  });
   let latest = null;
 
   for (const timeSeries of series) {
@@ -108,44 +100,6 @@ async function latestWrittenWindow(service, token, now) {
     }
   }
   return latest;
-}
-
-async function readWindow(checkId, end, token) {
-  const start = end - windowMs;
-  const filter =
-    `metric.type = "monitoring.googleapis.com/uptime_check/check_passed" AND metric.label.check_id = "${checkId}"`;
-  const series = await listTimeSeries(filter, start, end, token);
-  const latestByLocation = new Map();
-
-  for (const timeSeries of series) {
-    const location = timeSeries.metric?.labels?.checker_location;
-    if (typeof location !== "string" || !location) continue;
-
-    for (const point of timeSeries.points ?? []) {
-      const time = Date.parse(point.interval?.endTime ?? "");
-      const passed = point.value?.boolValue;
-      if (!Number.isFinite(time) || time < start || time >= end || typeof passed !== "boolean") continue;
-
-      const previous = latestByLocation.get(location);
-      if (!previous || time > previous.time) {
-        latestByLocation.set(location, { time, passed, conflict: false });
-      } else if (time === previous.time && passed !== previous.passed) {
-        previous.conflict = true;
-      }
-    }
-  }
-
-  const failed = [...latestByLocation.values()].filter((point) => point.passed === false).length;
-  const complete = latestByLocation.size === expectedCheckerCount &&
-    [...latestByLocation.values()].every((point) => !point.conflict);
-
-  return {
-    // 缺損・矛盾を成功率の分母から除外しないやう、不完全な窗は不良とする。
-    good: complete && failed < 2,
-    complete,
-    failed,
-    observed: latestByLocation.size,
-  };
 }
 
 async function writeWindow(service, end, result, token) {

@@ -31,6 +31,8 @@
       18 create・2 update・0 destroy を確認。2 update は UI・REST uptime check の region 指定。
       Cloud Scheduler API 有效化と project-level `roles/monitoring.viewer` /
       `roles/monitoring.metricWriter` を含む。適用は個別 plan 承認後。
+      この plan は custom service の `service_id` 指定を修正する前のため、applyには使はず、
+      現行設定から plan を作り直して確認する。
       初囘 apply の權限變更レビュー、適用後のchecker數と集約器障礙/缺損ケースの確認、
       custom metric が 30 日蓄積するまでの運用確認が殘る。集約器は 24 時閒以內の
       缺損窗を補完するが、それより長い停止では過去窗が缺けるため SLO 値の扱ひを記錄する。

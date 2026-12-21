@@ -48,7 +48,7 @@ resource "google_monitoring_custom_service" "slo" {
 
 resource "google_monitoring_slo" "availability" {
   for_each            = local.slo_services
-  service             = google_monitoring_custom_service.slo[each.key].id
+  service             = google_monitoring_custom_service.slo[each.key].service_id
   slo_id              = "availability-30d"
   display_name        = "30-day availability"
   goal                = 0.99
