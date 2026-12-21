@@ -1,0 +1,7 @@
+FROM node:26-bookworm-slim
+
+ENV NODE_ENV=production
+WORKDIR /app
+COPY infra/google/slo-collector.mjs ./slo-collector.mjs
+USER node
+CMD ["node", "slo-collector.mjs"]

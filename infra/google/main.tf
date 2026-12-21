@@ -35,6 +35,16 @@ variable "api_image" {
   }
 }
 
+variable "slo_collector_image" {
+  type        = string
+  description = "SLO 集約 Job 專用イメージの digest"
+
+  validation {
+    condition     = can(regex("@sha256:[0-9a-f]{64}$", var.slo_collector_image))
+    error_message = "slo_collector_image は sha256 digest で指定してください。"
+  }
+}
+
 variable "site_hostname" {
   type = string
 }

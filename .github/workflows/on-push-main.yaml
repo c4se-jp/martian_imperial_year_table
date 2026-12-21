@@ -114,6 +114,7 @@ jobs:
         working-directory: infra/google
         env:
           TF_VAR_api_image: ${{ steps.image.outputs.ref }}
+          TF_VAR_slo_collector_image: ${{ vars.SLO_COLLECTOR_IMAGE }}
           TF_VAR_notification_email: ${{ secrets.MONITORING_NOTIFICATION_EMAIL }}
           GH_TOKEN: ${{ github.token }}
         run: |

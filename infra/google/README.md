@@ -33,11 +33,16 @@ GitHub Actions の `production` environment に以下を設定します。
 | --- | --- | --- |
 | variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | GitHub OIDC 用 provider の完全名 |
 | variable | `GCP_DEPLOY_SERVICE_ACCOUNT` | デプロイ用サービスアカウントのメールアドレス |
+| variable | `SLO_COLLECTOR_IMAGE` | SLO 集約専用イメージの `@sha256:...` 形式の完全な参照 |
 | variable | `TOFU_STATE_BUCKET` | 既存 state バケット名 |
 | variable | `TOFU_STATE_PREFIX` | 既存 state の prefix |
 | secret | `MONITORING_NOTIFICATION_EMAIL` | 既存の通知先。異なる値では plan が停止する |
 | variable | `VITE_GA_MEASUREMENT_ID` | 任意。未設定なら GA 無効 |
 | secret | `MACKEREL_CLIENT_TOKEN` | 任意。未設定なら browser trace 無効 |
+
+`SLO_COLLECTOR_IMAGE` は `Dockerfile.slo` から別途 build・push した
+`slo-collector` イメージの digest です。UI・REST API イメージの自動更新から
+獨立させ、SLO 集約器の更新は個別 plan を確認して手動適用します。
 
 Google Cloud 側で Workload Identity Federation を事前に作成し、GitHub の
 `repository_id` と `repository_owner_id`、`ref == 'refs/heads/main'` を
@@ -170,6 +175,44 @@ revision、uptime check を確認してください。
 うち最大値です。こちらも利用者全體の遲延ではありません。請求、アクセス數、
 外形監視の失敗と照合し、遲延が續く場合は Cloud Run logs や revision を調べます。
 データなしは高速・正常を意味しません。遲延の通知閾値と SLO はまだ設定していません。
+
+### UI・REST 可用性 SLO
+
+SLO 集約器は `Dockerfile.slo` から作る専用イメージで、Cloud Run Job として
+5 分ごとに實行します。10 分以上前に終了した UTC の 5 分窓を讀み、UI・REST
+それぞれの 6 地點で各地點の最新測定値を一票として集約します。2 地點以上の失敗、
+測定地點の缺損、同時刻の矛盾、想定外の地點數は不良窓とします。完全な測定値があり、
+失敗が 0〜1 地點の場合だけ良好窓です。集約指標の缺損や不完全な入力は個別に通知します。
+
+Cloud Monitoring には UI と REST の各 99%、rolling 30 日、5 分窓の SLO を定義します。
+SLO の窓データは適用後から蓄積されるため、最初の 30 日は十分な rolling history が
+ありません。集約器が止まつた場合、復舊後は直近 24 時間以内の未處理窓を補完します。
+24 時間を超える停止中の窓は補完できず、rolling SLO のデータ被覆に穴が殘ります。
+OpenTofu は SLO service・SLO・metric descriptor・集約 Job・Scheduler・IAM・通知を
+管理します。これらの追加・更新は自動 deploy plan checker が拒否するため、個別に
+plan をレビューし手動適用してください。自動デプロイで許可する資源の範圍は變更しません。
+
+初回適用の前に `Cloud Scheduler API` が有効であることを確認し、集約器イメージを
+Artifact Registry に公開します。リポジトリ直下から、例えば次のように build します。
+
+```sh
+gcloud auth configure-docker asia-northeast1-docker.pkg.dev --quiet
+docker build --platform linux/amd64 -f Dockerfile.slo \
+  -t asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION .
+docker push asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION
+gcloud artifacts docker images describe \
+  asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION \
+  --project=PROJECT_ID --format='value(image_summary.digest)'
+```
+
+出力された digest を `asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector@sha256:...`
+の形にし、`infra/google/terraform.tfvars` の `slo_collector_image` と GitHub
+`production` environment の `SLO_COLLECTOR_IMAGE` に設定します。専用の
+`martian-slo-collector` service account には Monitoring viewer と
+metric writer、Scheduler の service account には Cloud Run Job invoker を付與するため、
+初回 apply では project IAM の變更を含めた plan をレビューします。Job は両 uptime check の
+ID を参照します。監視地点數を變更した場合は `EXPECTED_CHECKER_COUNT` も更新し、
+手動 plan で Job を更新してください。
 
 ## 殘作業
 
