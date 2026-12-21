@@ -28,7 +28,7 @@ resource "google_monitoring_dashboard" "latency" {
           }
         },
         {
-          title = "公開 URL の外形監視遲延: checker の最大値"
+          title = "公開 URL の外形監視遲延: checker の最大値"
           xyChart = {
             dataSets = [
               for key in ["ui", "api"] : {

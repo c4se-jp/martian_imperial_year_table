@@ -191,7 +191,7 @@ resource "google_monitoring_alert_policy" "cloud_run_5xx" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "Cloud Run の 5xx を檢知しました。Cloud Run の request logs、revision、外形監視の狀態を確認してください。"
+    content   = "Cloud Run の 5xx を檢知しました。Cloud Run の request logs、revision、外形監視の狀態を確認してください。"
   }
 
   conditions {
