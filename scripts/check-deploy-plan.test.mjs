@@ -104,3 +104,30 @@ test("uptime check の空 regions・user_labels 正規化だけを許可する",
   assert.notEqual(check([], [drift(before, null, ["delete"])]), 0);
   assert.notEqual(check([drift(before, after)]), 0);
 });
+
+test("SLO Job の實行情報だけの drift を許可し、設定變更と削除を拒否する", () => {
+  const address = "google_cloud_run_v2_job.slo_collector";
+  const before = {
+    execution_count: 0,
+    latest_created_execution: null,
+    template: [{ task_count: 1, parallelism: 1 }],
+  };
+  const after = {
+    ...before,
+    execution_count: 1,
+    latest_created_execution: { name: "martian-slo-collector-00001" },
+  };
+  const drift = (resourceAddress, b, a, actions = ["update"]) => ({
+    ...change(resourceAddress, b, a, actions),
+    type: "google_cloud_run_v2_job",
+    mode: "managed",
+  });
+
+  assert.equal(check([], [drift(address, before, after)]), 0);
+  assert.notEqual(check([], [drift(address, before, { ...after, template: [{ task_count: 2 }] })]), 0);
+  assert.notEqual(check([], [drift(address, before, null, ["delete"])]), 0);
+  assert.notEqual(check([], [drift("google_cloud_run_v2_job.other", before, after)]), 0);
+
+  assert.notEqual(check([change(address, before, after)]), 0);
+  assert.notEqual(check([change(address, before, null, ["delete"])]), 0);
+});

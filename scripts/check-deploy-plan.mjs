@@ -82,6 +82,18 @@ for (const drift of plan.resource_drift ?? []) {
     const { update_time: _afterTime, ...after } = drift.change.after;
     if (isDeepStrictEqual(before, after)) continue;
   }
+  if (drift.address === "google_cloud_run_v2_job.slo_collector" &&
+      drift.type === "google_cloud_run_v2_job" &&
+      drift.mode === "managed" &&
+      isDeepStrictEqual(drift.change.actions, ["update"]) &&
+      drift.change.before && drift.change.after) {
+    // 定期實行で變はる Job の讀み取り專用實行情報だけを無視する。
+    const withoutExecutionInfo = ({ execution_count: _count, latest_created_execution: _latest, ...config }) => config;
+    if (isDeepStrictEqual(
+      withoutExecutionInfo(drift.change.before),
+      withoutExecutionInfo(drift.change.after),
+    )) continue;
+  }
   if (drift.address !== "google_cloud_run_v2_service.api" ||
       !isDeepStrictEqual(normalize(drift.change.before), normalize(drift.change.after))) {
     throw new Error(`資源の drift を手動で確認してください: ${drift.address}`);
