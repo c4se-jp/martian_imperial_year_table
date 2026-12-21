@@ -59,6 +59,8 @@
 
 UI・REST はそれぞれ 99%、過去 30 日、5 分窗の window-based SLO とする。
 既存 uptime alert と同じく、6 地點中 2 地點以上で失敗した窗を不良とする。
+uptime check は `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` の
+region を明示し、Google の既定 checker region 集合の變更で測定地點數が變はらないやうにする。
 各地點では窗內の最新測定點を一票とし、同一時刻に矛盾する點があればその窗は不良とする。
 10 分以上前に終はつた窗だけを讀み、遲延到着の餘裕を取る。測定時刻で
 `[start, end)` の窗に分ける。
@@ -82,7 +84,8 @@ Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、
 
 設定追加は現在の deploy plan checker が拒否するため、自動 deploy の許可範圍を擴げず、
 本番の個別 plan を確認して手動 apply する。Cloud Scheduler API の有効化もこの plan に含む。
-2026-12-22 に既存 state `gs://c4se-197915-martian-tofu-state/martian` を使つて plan を作成し、
+2026-12-21 16:24 UTC（2026-12-22 01:24 JST）に既存 state
+`gs://c4se-197915-martian-tofu-state/martian` を使って plan を作成し、
 18 resource create、0 update、0 destroy を確認した。内訳は Cloud Scheduler API、SLO service・
 SLO・metric descriptor、Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、
 Job 專用 invoker、4 つの alert policy。既存の API image、監視文言、Hosting 設定には變更がない。

@@ -152,6 +152,12 @@ resource "google_monitoring_uptime_check_config" "site" {
   display_name = "martian-${each.key}"
   timeout      = "30s"
   period       = "300s"
+  selected_regions = [
+    "USA",
+    "EUROPE",
+    "SOUTH_AMERICA",
+    "ASIA_PACIFIC",
+  ]
 
   http_check {
     path         = each.value.path

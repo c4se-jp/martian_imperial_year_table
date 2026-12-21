@@ -203,7 +203,7 @@ resource "google_monitoring_alert_policy" "slo_collector_absent" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "SLO集約指標が15分以上届いていません。Cloud Scheduler、Cloud Run Job、Monitoring APIの状態を確認してください。缺けた窗はJob復旧後に補完します。"
+    content   = "SLO集約指標が15分以上屆いてゐません。Cloud Scheduler、Cloud Run Job、Monitoring API の狀態を確認してください。Job 復舊後に補完できる缺けた窗は直近 24 時閒分までです。それより古い窗は補完されず、30 日 SLO のデータ被覆に穴が殘るため、十分な被覆が戾るまで SLO 値を可用性の判定に使はないでください。"
   }
 
   conditions {

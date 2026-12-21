@@ -21,10 +21,13 @@
 - [ ] 監視結果の缺損や監視自體の障礙を検知・通知する。
 - [ ] UI と REST の可用性 SLO を設計・設定する。暫定案は各 99%、過去 30 日。
       集約規則・5 分閒隔・缺損時の判定を決定し、OpenTofu 定義と專用集約器を追加。
+      uptime check の region を `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` に固定。
       6 地點のうち 2 地點以上の失敗を不良窗とし、6 地點の測定が揃はない窗も不良とする。
       10 分遅延後に集約し、UI・REST 各 99%、rolling 30 日の SLO とする。
       Cloud Run Job・Cloud Scheduler・IAM・缺損/停止 alert はまだ本番に適用してゐない。
-      2026-12-22 に既存 state に對する plan を作成し、18 create・0 update・0 destroy を確認。
+      2026-12-21 16:24 UTC（2026-12-22 01:24 JST）に既存 state に對する plan を作成し、
+      18 create・0 update・0 destroy を確認。region を明示したため、この plan は古く、
+      次の plan で uptime check の差分を再確認する必要がある。
       Cloud Scheduler API 有効化と project-level `roles/monitoring.viewer` /
       `roles/monitoring.metricWriter` を含む。適用は個別 plan 承認後。
       初回 apply の個別 plan と權限變更のレビュー、集約器の障礙/缺損ケースの確認、
