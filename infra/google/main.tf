@@ -152,6 +152,7 @@ resource "google_monitoring_uptime_check_config" "site" {
   display_name = "martian-${each.key}"
   timeout      = "30s"
   period       = "300s"
+  # region enum は checker location と一對一ではない。四regionで現行の6地点を含む。
   selected_regions = [
     "USA",
     "EUROPE",

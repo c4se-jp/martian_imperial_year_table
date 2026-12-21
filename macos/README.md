@@ -1,6 +1,6 @@
 # macOS application
 
-初回及び依存關係の更新後に repository の root で `npm ci` を實行し、`MartianImperialCalendar.xcodeproj` を Xcode で開く。Node.js は root の npm project と同じ version を使用する。
+初囘及び依存關係の更新後に repository の root で `npm ci` を實行し、`MartianImperialCalendar.xcodeproj` を Xcode で開く。Node.js は root の npm project と同じ version を使用する。
 
 Xcode の build 時に Vite が `bridge.ts` と共通の `imperial_calendar` を bundle し、application に組み込む。生成物を手動で更新する必要はない。Xcode から Node.js が見つからない場合は、Node.js を PATH の通つた場所に設置する。
 

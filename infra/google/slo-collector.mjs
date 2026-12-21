@@ -140,7 +140,7 @@ async function readWindow(checkId, end, token) {
     [...latestByLocation.values()].every((point) => !point.conflict);
 
   return {
-    // 缺損・矛盾を成功率の分母から除外しないやう、不完全な窗は不良とする。
+    // 缺損・矛盾を成功率の分母から除外しないやう、不完全な窗は不良とする。
     good: complete && failed < 2,
     complete,
     failed,

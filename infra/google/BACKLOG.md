@@ -18,19 +18,20 @@
 - [x] Cloud Monitoring のメール通知先を、一時的な uptime check・policy の
       意圖的な失敗・復舊で檢證し、兩方のメール受信を確認。一時資源は削除。
       既存の各 uptime policy 自體の障礙・復舊通知を直接檢證したわけではない。
-- [ ] 監視結果の缺損や監視自體の障礙を検知・通知する。
+- [ ] 監視結果の缺損や監視自體の障礙を檢知・通知する。
 - [ ] UI と REST の可用性 SLO を設計・設定する。暫定案は各 99%、過去 30 日。
       集約規則・5 分閒隔・缺損時の判定を決定し、OpenTofu 定義と專用集約器を追加。
-      uptime check の region を `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` に固定。
+      uptime check の4 regionを `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` に固定。
+      region數はchecker location數ではなく、現行の4 regionは實測6地點を含む。
       6 地點のうち 2 地點以上の失敗を不良窗とし、6 地點の測定が揃はない窗も不良とする。
       10 分遅延後に集約し、UI・REST 各 99%、rolling 30 日の SLO とする。
       Cloud Run Job・Cloud Scheduler・IAM・缺損/停止 alert はまだ本番に適用してゐない。
-      2026-12-21 16:24 UTC（2026-12-22 01:24 JST）に既存 state に對する plan を作成し、
-      18 create・0 update・0 destroy を確認。region を明示したため、この plan は古く、
-      次の plan で uptime check の差分を再確認する必要がある。
-      Cloud Scheduler API 有効化と project-level `roles/monitoring.viewer` /
+      2026-12-21 16:24 UTC（2026-12-22 01:24 JST）に既存 state に對する plan を作成し、
+      18 create・0 update・0 destroy を確認。region指定と監視文言修正を加へたため、
+      この plan は古く、次の plan で uptime check と監視資源の差分を再確認する必要がある。
+      Cloud Scheduler API 有效化と project-level `roles/monitoring.viewer` /
       `roles/monitoring.metricWriter` を含む。適用は個別 plan 承認後。
-      初回 apply の個別 plan と權限變更のレビュー、集約器の障礙/缺損ケースの確認、
+      初囘 apply の個別 plan と權限變更のレビュー、集約器の障礙/缺損ケースの確認、
       custom metric が 30 日蓄積するまでの運用確認が殘る。集約器は 24 時閒以內の
       缺損窗を補完するが、それより長い停止では過去窗が缺けるため SLO 値の扱ひを記錄する。
       [SLO 調査メモ](SLO.md)に測定規則・實裝・制約を記錄。
@@ -48,7 +49,7 @@
       6 地點の成功測定値を確認。意圖的な失敗で policy の OPEN と復舊後の CLOSED を確認。
       障礙・復舊メールの受信も確認。
       監視停止檢知と畫面操作の監視は未設定。
-- [x] Cloud Run の 5xx アラートを本番に適用し、有効な policy と通知チャネルの設定を確認。
+- [x] Cloud Run の 5xx アラートを本番に適用し、有效な policy と通知チャネルの設定を確認。
 - [x] Cloud Run の 5xx アラートの障礙・復舊通知を檢證する。
       意圖的な 500 を 1 件送信し、指標・アラート發生とメール受信を確認濟み。
       アラートが復舊して閉じたことと、復舊メールの受信も確認濟み。
@@ -72,11 +73,11 @@
 
 ## 費用・濫用對策
 
-- [ ] Google Cloud の予算アラート通知を檢證する。2026-12-21 に Cloud Billing Budget API
-      を有効化して請求アカウントを確認し、既存予算がないため、移行前の月額約 3,000 圓强を
-      初期閾値として本プロジェクト向け月額 3,000 JPY の予算を作成。現在の支出が 50・90・
+- [ ] Google Cloud の豫算アラート通知を檢證する。2026-12-21 に Cloud Billing Budget API
+      を有效化して請求アカウントを確認し、既存豫算がないため、移行前の月額約 3,000 圓强を
+      初期閾値として本プロジェクト向け月額 3,000 JPY の豫算を作成。現在の支出が 50・90・
       100% に達した際、確認濟みの Monitoring メール channel に通知する設定を再讀み取り。
-      予算超過通知の實際の受信は未檢證。予算アラートは請求の上限ではない。
+      豫算超過通知の實際の受信は未檢證。豫算アラートは請求の上限ではない。
 - [ ] Cloud Run のリクエスト數・エラー・資源使用と Hosting の配信量を觀察する。
 - [ ] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
       最大インスタンス數はレート制限や請求の上限ではない。
@@ -89,7 +90,7 @@
 - [ ] Cloud Run と Firebase Hosting をそれぞれ以前の版本に戾す手順を檢證する。
 - [ ] AWS を切り戾し先として保持する期限を決める。
 - [ ] CloudFront、API Gateway、Lambda、S3、Secrets Manager、Synthetics Canary 等の
-      依存・費用・保持データを確認し、Google Cloud 側の監視が整つてから停止・削除を判斷する。
+      依存・費用・保持データを確認し、Google Cloud 側の監視が整ってから停止・削除を判斷する。
 - [ ] Route 53 は本番 DNS に使用中のため、舊アプリ資源と區別する。
 
 ## 後囘し

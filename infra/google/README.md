@@ -4,9 +4,9 @@
 Google Cloud プロジェクトは `c4se-197915`、Cloud Run のリージョンは `asia-northeast1` です。
 AWS の資源と Route 53 は殘ってゐます。Cloud Run、Artifact Registry、外形監視と
 一部の Monitoring 設定は OpenTofu で管理しています。UI・REST の可用性 SLO は未設定です。
-Google Cloud は本プロジェクトに月額 3,000 JPY の予算を設定し、50・90・100% の
-通知を確認濟みの Monitoring メール channel に送る設定です。予算超過通知の實際の受信は
-未檢證で、予算は請求の上限ではありません。Firebase Hosting、
+Google Cloud は本プロジェクトに月額 3,000 JPY の豫算を設定し、50・90・100% の
+通知を確認濟みの Monitoring メール channel に送る設定です。豫算超過通知の實際の受信は
+未檢證で、豫算は請求の上限ではありません。Firebase Hosting、
 獨自ドメイン、WIF/IAM 等を含む初期設定全體の IaC 管理も未完了です。UI のブラウザー操作と
 監視自體の停止は監視してゐません。
 
@@ -24,7 +24,7 @@ OpenTofu の `region` を變更する場合は同時に變更してください�
 
 `main` への push と `main` 上の手動實行で GitHub Actions が本番にデプロイします。
 GitHub の `production` environment を作成し、必要なら承認者を設定してください。
-設定前に workflow を有効化すると失敗します。既存の OpenTofu state を使ひ、
+設定前に workflow を有效化すると失敗します。既存の OpenTofu state を使ひ、
 別の state や新しいリソースを作らないでください。
 
 GitHub Actions の `production` environment に以下を設定します。
@@ -36,8 +36,8 @@ GitHub Actions の `production` environment に以下を設定します。
 | variable | `TOFU_STATE_BUCKET` | 既存 state バケット名 |
 | variable | `TOFU_STATE_PREFIX` | 既存 state の prefix |
 | secret | `MONITORING_NOTIFICATION_EMAIL` | 既存の通知先。異なる値では plan が停止する |
-| variable | `VITE_GA_MEASUREMENT_ID` | 任意。未設定なら GA 無効 |
-| secret | `MACKEREL_CLIENT_TOKEN` | 任意。未設定なら browser trace 無効 |
+| variable | `VITE_GA_MEASUREMENT_ID` | 任意。未設定なら GA 無效 |
+| secret | `MACKEREL_CLIENT_TOKEN` | 任意。未設定なら browser trace 無效 |
 
 Google Cloud 側で Workload Identity Federation を事前に作成し、GitHub の
 `repository_id` と `repository_owner_id`、`ref == 'refs/heads/main'` を
@@ -55,7 +55,7 @@ PR では OpenTofu の format・validate と plan 檢査の test を實行しま
 API と UI は互換性を保つて更新してください。API 更新を開始した後に新しい commit が
 push されても、同じ run は Hosting まで進みます。途中失敗時は兩者のバージョンが
 異なる場合があり、GitHub の失敗通知とログを確認して手動で復舊してください。
-自動ロールバックはしません。GitHub の通知を有効にしてください。
+自動ロールバックはしません。GitHub の通知を有效にしてください。
 GitHub Actions は pending run を直列化しますが、古い pending run が置き換はる場合があります。
 API と UI を同時に切り替へる仕組みではないため、互換性を壞す變更は先に兩版本に
 對應する API を公開し、その後 UI を更新するなど複數回に分けてください。
@@ -63,7 +63,7 @@ API と UI を同時に切り替へる仕組みではないため、互換性を
 Artifact Registry は 90 日超の image を削除し、直近 30 個と `keep-` で始まる tag の
 image を保持する cleanup policy を定義します。長期保持が必要な運用中・復舊用の
 digest には事前に `keep-` tag を附けてください。cleanup は非同期であり、容量の
-即時削減や永久保持を保証しません。この policy は初回に手動で plan を確認して適用します。
+即時削減や永久保持を保証しません。この policy は初囘に手動で plan を確認して適用します。
 自動 deploy は image 以外の差分を拒否するため、policy の未適用中は停止します。
 
 ## 手動デプロイ
@@ -84,7 +84,7 @@ GitHub Actions による AWS CDK の自動・手動デプロイ workflow は除�
 UI の Google Analytics と Mackerel browser trace を使ふ場合は、build 前にそれぞれ
 `VITE_GA_MEASUREMENT_ID`、`VITE_MACKEREL_CLIENT_TOKEN` を環境變數で指定します。
 後者には必要に應じて `VITE_MACKEREL_DEPLOYMENT_ENVIRONMENT` と
-`VITE_MACKEREL_SERVICE_VERSION` も指定します。未指定なら各機能は無効になります。
+`VITE_MACKEREL_SERVICE_VERSION` も指定します。未指定なら各機能は無效になります。
 `VITE_` の値は公開される JavaScript に埋め込まれるため、祕密鍵を指定しないでください。
 本番の設定値は安全な管理場所から取得し、Git に記錄しないでください。
 
@@ -93,12 +93,12 @@ Hosting と Cloud Run のデプロイは別々です。互換性を考慮して�
 
 ## 新しい環境の初期設定
 
-1. Google Cloud プロジェクト、課金、Firebase Hosting、必要な API を有効にします。
-2. state 用の非公開 Cloud Storage バケットを別途作成し、バージョニングを有効にします。
+1. Google Cloud プロジェクト、課金、Firebase Hosting、必要な API を有效にします。
+2. state 用の非公開 Cloud Storage バケットを別途作成し、バージョニングを有效にします。
 3. `tofu init -backend-config="bucket=STATE_BUCKET" -backend-config="prefix=martian"` を實行します。
 4. `terraform.tfvars.example` を `terraform.tfvars` に複製して編集します。
-   初回は例のダミー digest のまま `tofu apply -target=google_artifact_registry_repository.api`
-   でリポジトリを作成できます。target は初回の準備にのみ使ひます。
+   初囘は例のダミー digest のまま `tofu apply -target=google_artifact_registry_repository.api`
+   でリポジトリを作成できます。target は初囘の準備にのみ使ひます。
 5. `Dockerfile.google` をリポジトリのルートからビルドして公開し、實際の
    イメージ digest を設定して `tofu plan` と `tofu apply` を實行します。
 6. ルートで `npm ci && npm run build` を實行し、同じディレクトリから
@@ -187,7 +187,7 @@ OpenTofu は SLO service・SLO・metric descriptor・集約 Job・Scheduler・IA
 管理します。これらの追加・更新は自動 deploy plan checker が拒否するため、個別に
 plan をレビューし手動適用してください。自動デプロイで許可する資源の範圍は變更しません。
 
-初回適用では `Cloud Scheduler API` も OpenTofu で有効化します。集約器イメージを
+初囘適用では `Cloud Scheduler API` も OpenTofu で有效化します。集約器イメージを
 Artifact Registry に公開し、リポジトリ直下から、例えば次のように build します。
 
 ```sh
@@ -205,8 +205,10 @@ gcloud artifacts docker images describe \
 集約器 image の更新は API image の自動更新から獨立させ、個別 plan を確認して手動適用します。
 專用の `martian-slo-collector` service account には Monitoring viewer と
 metric writer、Scheduler の service account には Cloud Run Job invoker を付與するため、
-初回 apply では project IAM の變更を含めた plan をレビューします。Job は両 uptime check の
-ID を参照します。監視地点數を變更した場合は `EXPECTED_CHECKER_COUNT` も更新し、
+初囘 apply では project IAM の變更を含めた plan をレビューします。Job は両 uptime check の
+ID を参照します。`selected_regions` の region 數と checker location 數は一致しません。
+現行設定では4 regionから6 checker locationが起動します。監視地点數を變更した場合は
+`EXPECTED_CHECKER_COUNT` も更新し、
 手動 plan で Job を更新してください。
 
 ## 殘作業
