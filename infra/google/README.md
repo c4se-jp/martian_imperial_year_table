@@ -207,8 +207,8 @@ gcloud artifacts docker images describe \
 metric writer、Scheduler の service account には Cloud Run Job invoker を付與するため、
 初囘 apply では project IAM の變更を含めた plan をレビューします。Job は両 uptime check の
 ID を参照します。`selected_regions` の region 數と checker location 數は一致しません。
-現行設定では4 regionから6 checker locationが起動します。監視地点數を變更した場合は
-`EXPECTED_CHECKER_COUNT` も更新し、
+既存設定の實測は6 checker locationでした。region pin 適用後の實際の數を確認し、
+監視地点數を變更した場合は `EXPECTED_CHECKER_COUNT` も更新し、
 手動 plan で Job を更新してください。
 
 ## 殘作業

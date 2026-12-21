@@ -63,8 +63,8 @@ uptime check は `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` の
 region を明示し、Google の既定 region 集合の變更で地理的範圍が擴がらないやうにする。
 `selected_regions` の enum 數は checker location の數ではない。[Google API の定義](https://github.com/googleapis/googleapis/blob/master/google/monitoring/v3/uptime.proto#L537-L542)
 でも region により checker location 數が異なる。2026-12-21 の讀み取りでは、この check の
-`checker_location` が UI・REST とも6地點あつたため、`EXPECTED_CHECKER_COUNT` は6とする。
-今後の checker location 數變更時は、この値も更新する。
+`checker_location` が UI・REST とも6地點あつたため、現行の `EXPECTED_CHECKER_COUNT` は6とする。
+region pin 適用後に實際の checker 數を確認し、異なる場合はこの値も更新する。
 各地點では窗內の最新測定點を一票とし、同一時刻に矛盾する點があればその窗は不良とする。
 10 分以上前に終はった窗だけを讀み、遲延到着の餘裕を取る。測定時刻で
 `[start, end)` の窗に分ける。
@@ -88,13 +88,12 @@ Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、
 
 設定追加は現在の deploy plan checker が拒否するため、自動 deploy の許可範圍を擴げず、
 本番の個別 plan を確認して手動 apply する。Cloud Scheduler API の有效化もこの plan に含む。
-2026-12-21 16:24 UTC（2026-12-22 01:24 JST）に既存 state
+2026-12-21 17:00 UTC（2026-12-22 02:00 JST）に既存 state
 `gs://c4se-197915-martian-tofu-state/martian` を使って plan を作成し、
-18 resource create、0 update、0 destroy を確認した。內譯は Cloud Scheduler API、SLO service・
-SLO・metric descriptor、Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、
-Job 專用 invoker、4 つの alert policy。既存の API image、監視文言、Hosting 設定には變更がない。
-この plan は region指定と監視文言修正前の設定に對するため、現在の設定には適用できない。
-本番 apply 前に新しい plan を作成してレビューする。
+18 resource create、2 update、0 destroy を確認した。2 update は既存 UI・REST uptime check の
+`selected_regions` を明示するもの。create は Cloud Scheduler API、SLO service・SLO・metric descriptor、
+Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、Job 專用 invoker、
+4 つの alert policy。既存の API image、5xx alert、latency dashboard、Hosting には變更がない。
 本番 apply は未實施であり、project-wide Monitoring role を含む個別 plan の承認が必要。
 適用後も新しい custom metric の rolling 30 日分が蓄積するまでは、十分な 30 日 SLO 値を評価できない。
 
