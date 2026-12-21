@@ -24,4 +24,4 @@
 
 ## DESIGN.md の構成
 
-[DESIGN.md の說明](https://designmd.ai/what-is-design-md) にある、色・文字・間隔・コンポーネント・深さ・指針を `DESIGN.md` に記錄する。同資料は Markdown の例を示してゐるが、固定スキーマの檢證は要求してゐない。値は初案であり、デザイン確定や實裝済みを意味しない。
+[DESIGN.md の說明](https://designmd.ai/what-is-design-md) にある、色・文字・閒隔・コンポーネント・深さ・指針を `DESIGN.md` に記錄する。同資料は Markdown の例を示してゐるが、固定スキーマの檢證は要求してゐない。値は初案であり、デザイン確定や實裝済みを意味しない。

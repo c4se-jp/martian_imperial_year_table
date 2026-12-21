@@ -91,7 +91,7 @@ export default {
     {
       "name": "Float",
       "kind": "scalar",
-      "description": "Float スカラー型は、IEEE 754 で規定された符號附き倍精度浮動小數點數を表します。",
+      "description": "Float スカラー型は、IEEE 754 で規定された符號附き倍精度浮動小數點數を表します。",
       "fields": []
     },
     {

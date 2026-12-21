@@ -116,7 +116,7 @@ AWS の資源は切り戾し用に殘してをり、削除する前に依存關�
 Cloud Monitoring には本番ドメインの UI と REST API を 5 分ごとに檢査する
 uptime check とメール通知が設定されています。通知先へのメール到達は一時的な
 uptime check・policy で確認しましたが、既存の UI・REST 各 policy 自體の障礙・復舊通知は
-直接檢證してゐません。5 分間、2 地點以上の checker が失敗した場合に通知する設定です。
+直接檢證してゐません。5 分閒、2 地點以上の checker が失敗した場合に通知する設定です。
 これは可用性 SLO やブラウザー操作・MCP widget の合成監視とは異なります。
 
 REST・GraphQL・MCP の既知の變換結果を手動で確認するには、リポジトリの
@@ -154,7 +154,7 @@ uptime check はプロジェクト全體で月 100 萬回まで無料、それ�
 費用もあり、これだけで請求額が無料になるとは限りません。MCP の追加 check も
 同じ假定で約 51,840 回/月を加算します。
 
-Cloud Run が 5 分間に 1 件以上の 5xx を返した場合のアラートも本番に設定されています。
+Cloud Run が 5 分閒に 1 件以上の 5xx を返した場合のアラートも本番に設定されています。
 集計には遲延があり、
 Firebase Hosting や DNS で失敗して Cloud Run に屆かないリクエスト、
 HTTP 200 に含まれる GraphQL・MCP のエラーは檢知できません。
@@ -165,8 +165,8 @@ revision、uptime check を確認してください。
 遲延 dashboard は OpenTofu で定義し、本番に適用しています。Cloud Monitoring の
 `Martian latency` を開き、直近の負荷と障礙の時刻を確認します。Cloud Run の圖は
 5 分ごとの revision・HTTP code ごとの p95 の最大値で、全リクエストを合わせた p95
-ではありません。コンテナ內の處理時間なので cold start や Hosting 側の遲延も含みません。
-外形監視の圖は UI と REST それぞれについて、5 分間の checker ごとの最大遲延の
+ではありません。コンテナ內の處理時閒なので cold start や Hosting 側の遲延も含みません。
+外形監視の圖は UI と REST それぞれについて、5 分閒の checker ごとの最大遲延の
 うち最大値です。こちらも利用者全體の遲延ではありません。請求、アクセス數、
 外形監視の失敗と照合し、遲延が續く場合は Cloud Run logs や revision を調べます。
 データなしは高速・正常を意味しません。遲延の通知閾値と SLO はまだ設定していません。
