@@ -20,6 +20,9 @@ const emptyNormalization = new Map([
   ["template[].annotations", {}], ["template[].labels", {}],
   ["template[].containers[].args", []], ["template[].containers[].command", []],
   ["template[].containers[].depends_on", []],
+  ["template[].template[].containers[].args", []],
+  ["template[].template[].containers[].command", []],
+  ["template[].template[].containers[].depends_on", []],
 ]);
 
 function normalize(value, path = "") {
@@ -43,6 +46,22 @@ function normalize(value, path = "") {
   return value;
 }
 
+function normalizeGroupByFields(value) {
+  if (Array.isArray(value)) return value.map(normalizeGroupByFields);
+  if (value !== null && typeof value === "object") {
+    const result = Object.fromEntries(Object.entries(value)
+      .map(([key, v]) => [key, normalizeGroupByFields(v)]));
+    if (Array.isArray(result.aggregations)) {
+      result.aggregations = result.aggregations.map((aggregation) => ({
+        ...aggregation,
+        group_by_fields: aggregation.group_by_fields ?? [],
+      }));
+    }
+    return result;
+  }
+  return value;
+}
+
 function rejectUnknown(value, path = "") {
   if (computed.has(path) || value === false || value == null) return;
   if (value === true) throw new Error(`未知の設定値: ${path}`);
@@ -58,9 +77,13 @@ for (const drift of plan.resource_drift ?? []) {
   if (drift.type === "google_monitoring_alert_policy" &&
       isDeepStrictEqual(drift.change.actions, ["update"]) &&
       drift.change.before && drift.change.after) {
-    // Monitoring が空の user_labels を null から空 map に正規化する場合がある。
-    const before = { ...drift.change.before, user_labels: drift.change.before.user_labels ?? {} };
-    const after = { ...drift.change.after, user_labels: drift.change.after.user_labels ?? {} };
+    // Monitoring が空 labels / group_by_fields を null から空集合に正規化する場合がある。
+    const normalizeAlert = (value) => normalizeGroupByFields({
+      ...value,
+      user_labels: value.user_labels ?? {},
+    });
+    const before = normalizeAlert(drift.change.before);
+    const after = normalizeAlert(drift.change.after);
     if (isDeepStrictEqual(before, after)) continue;
   }
   if (drift.type === "google_monitoring_uptime_check_config" &&
@@ -82,13 +105,37 @@ for (const drift of plan.resource_drift ?? []) {
     const { update_time: _afterTime, ...after } = drift.change.after;
     if (isDeepStrictEqual(before, after)) continue;
   }
+  if (drift.address === "google_cloud_scheduler_job.slo_collector" &&
+      isDeepStrictEqual(drift.change.actions, ["update"]) &&
+      drift.change.before && drift.change.after) {
+    // Cloud Scheduler は未設定のheadersをnullから空mapに正規化する。
+    const normalizeScheduler = (value) => ({
+      ...value,
+      http_target: (value.http_target ?? []).map((target) => ({
+        ...target,
+        headers: target.headers ?? {},
+      })),
+    });
+    if (isDeepStrictEqual(
+      normalizeScheduler(drift.change.before),
+      normalizeScheduler(drift.change.after),
+    )) continue;
+  }
+  if (drift.type === "google_monitoring_slo" &&
+      isDeepStrictEqual(drift.change.actions, ["update"]) &&
+      drift.change.before && drift.change.after) {
+    // Monitoring が空の user_labels をnullから空mapに正規化する場合がある。
+    const normalizeSlo = (value) => ({ ...value, user_labels: value.user_labels ?? {} });
+    if (isDeepStrictEqual(normalizeSlo(drift.change.before), normalizeSlo(drift.change.after))) continue;
+  }
   if (drift.address === "google_cloud_run_v2_job.slo_collector" &&
       drift.type === "google_cloud_run_v2_job" &&
       drift.mode === "managed" &&
       isDeepStrictEqual(drift.change.actions, ["update"]) &&
       drift.change.before && drift.change.after) {
-    // 定期實行で變はる Job の讀み取り專用實行情報だけを無視する。
-    const withoutExecutionInfo = ({ execution_count: _count, latest_created_execution: _latest, ...config }) => config;
+    // 定期實行の實行情報と未設定の空optional fieldだけを無視する。
+    const withoutExecutionInfo = ({ execution_count: _count, latest_created_execution: _latest, ...config }) =>
+      normalize(config);
     if (isDeepStrictEqual(
       withoutExecutionInfo(drift.change.before),
       withoutExecutionInfo(drift.change.after),
