@@ -35,6 +35,17 @@ variable "api_image" {
   }
 }
 
+variable "slo_collector_image_digest" {
+  type        = string
+  description = "SLO 集約 Job 專用イメージの digest。更新時は別途 plan を適用する。"
+  default     = "sha256:fa78a0f0c5b4d6c279ea05b675e95e9f733b39e63f21b1e034a24c228472c9da"
+
+  validation {
+    condition     = can(regex("^sha256:[0-9a-f]{64}$", var.slo_collector_image_digest))
+    error_message = "slo_collector_image_digest は sha256 digest で指定してください。"
+  }
+}
+
 variable "site_hostname" {
   type = string
 }
@@ -141,6 +152,13 @@ resource "google_monitoring_uptime_check_config" "site" {
   display_name = "martian-${each.key}"
   timeout      = "30s"
   period       = "300s"
+  # region enum は checker location と一對一ではない。四regionで現行の6地点を含む。
+  selected_regions = [
+    "USA",
+    "EUROPE",
+    "SOUTH_AMERICA",
+    "ASIA_PACIFIC",
+  ]
 
   http_check {
     path         = each.value.path
@@ -191,7 +209,7 @@ resource "google_monitoring_alert_policy" "cloud_run_5xx" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "Cloud Run の 5xx を檢知しました。Cloud Run の request logs、revision、外形監視の狀態を確認してください。"
+    content   = "Cloud Run の 5xx を檢知しました。Cloud Run の request logs、revision、外形監視の狀態を確認してください。"
   }
 
   conditions {

@@ -20,7 +20,7 @@
   - `packages/martian_api/src/mcp-manifest.json` から `npm run generate:mcp-doc` で生成されます。
 - `src/generated/graphql-doc.ts`
   - `packages/martian_api/graphql/schema.graphql` から `npm run generate:graphql-doc` で生成されます。
-  - `/docs/graphql` に型・引數・初期値・説明・使用例と SDL 全文を表示します。閲覽時の API 通信は不要です。
+  - `/docs/graphql` に型・引數・初期値・說明・使用例と SDL 全文を表示します。閲覽時の API 通信は不要です。
 
 `build` と `start:dev` は `generate:docs` を明示的に實行します。
 リポジトリーの `ignore-scripts=true` でも生成を省略しないため、pre hook には依存しません。
@@ -45,6 +45,6 @@ Web frontend (`src/main.tsx`) では `VITE_GA_MEASUREMENT_ID` が build 時に�
 - `VITE_GA_MEASUREMENT_ID`
   - GA4 の measurement ID。例: `G-XXXXXXXXXX`
 
-SPA なので `send_page_view: false` とし、初回表示と route 遷移ごとに `page_view` event を手動送信します。
+SPA なので `send_page_view: false` とし、初囘表示と route 遷移ごとに `page_view` event を手動送信します。
 
 MCP application 向け widget UI は packages/martian_widget_ui に分離されてゐます。

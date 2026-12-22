@@ -214,7 +214,7 @@ export default function GraphqlPage() {
                   <code>errors</code> を確認してください。
                 </p>
                 <p>
-                  入力不正の <code>BAD_USER_INPUT</code>、範圍外の <code>OUT_OF_RANGE</code>、內部障害の{" "}
+                  入力不正の <code>BAD_USER_INPUT</code>、範圍外の <code>OUT_OF_RANGE</code>、內部障礙の{" "}
                   <code>INTERNAL_SERVER_ERROR</code> を <code>extensions.code</code> で區別します。構文・型檢證には
                   GraphQL 標準のエラーを使用します。
                 </p>

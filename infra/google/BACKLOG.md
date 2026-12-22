@@ -9,45 +9,60 @@
 - [x] ブラウザーで變換、七曜表、月送り、SVG ダウンロードを確認。
 - [x] ChatGPT・Claude から MCP のツール發見・呼び出しと `/mcp/` のリダイレクトを確認。
 - [x] Workload Identity Federation とデプロイ用 IAM を設定し、GitHub Actions からの
-      Cloud Run・Firebase Hosting 自動デプロイと smoke test の成功を確認。
+      Cloud Run・Firebase Hosting 自動デプロイと smoke test の成功を確認。
 - [x] 本番ドメインの UI・REST API 向け uptime check とアラートを設定。
 - [x] Artifact Registry の cleanup policy を適用。
 
-## 優先: 監視・SLO
+## 優先: 監視・SLO
 
 - [x] Cloud Monitoring のメール通知先を、一時的な uptime check・policy の
       意圖的な失敗・復舊で檢證し、兩方のメール受信を確認。一時資源は削除。
-      既存の各 uptime policy 自體の障害・復舊通知を直接檢證したわけではない。
-- [ ] 監視結果の缺損や監視自體の障害を検知・通知する。
-- [ ] UI と REST の可用性 SLO を設計・設定する。暫定案は各 99%、過去 30 日。
-      複數 checker の集約、測定間隔、缺損時の判定を定義する。
-      現在の uptime check は各 checker が別々の BOOL 時系列を出す。
-      Cloud Monitoring の `goodBadMetricFilter` は window 內に true が一つでもあれば
-      good とするため、そのままでは複數地點の合意・缺損の扱ひを表せない。
-      [SLO 調査メモ](SLO.md)に實データと候補・未解決事項を記錄。
-      試作品で人工データの障害・缺損と、實際の正常データの 23 時間を檢證。
-      實際の點の意味と到着遲延を確認し、
-      集約方法と缺損を含む測定方針を決めてから設定する。
+      既存の各 uptime policy 自體の障礙・復舊通知を直接檢證したわけではない。
+- [x] SLO 測定値の缺損と集約停止を検知する alert を本番に適用。
+- [x] UI と REST の可用性 SLO を設計・設定する。暫定目標は各 99%、過去 30 日。
+      集約規則・5 分閒隔・缺損時の判定を決定し、OpenTofu 定義と專用集約器を追加。
+      uptime check の4 regionを `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` に固定。
+      region數とchecker location數は一致せず、pin前の實測では6地點。適用後の初囘實行でも
+      UI・RESTとも6/6地点を確認。今後の測定で異なれば `EXPECTED_CHECKER_COUNT` を更新する。
+      6 地點のうち 2 地點以上の失敗を不良窗とし、6 地點の測定が揃はない窗も不良とする。
+      10 分遲延後に集約し、UI・REST 各 99%、rolling 30 日の SLO とする。
+      2026-12-22 05:33:52 UTC（14:33:52 JST）に既存 state に對する現行設定の plan を作成し、
+      18 create・2 update・0 destroy を確認。2 update は UI・REST uptime check の region 指定。
+      Cloud Scheduler API 有效化と project-level `roles/monitoring.viewer` /
+      `roles/monitoring.metricWriter` を含むplanの承認を得て、2026-12-22に全資源を適用。
+      初囘applyでSLO filterとJob memoryのAPI要件が不足してゐたため修正し、殘り5資源を再apply。
+      最終適用は18 create・2 update・0 destroy。適用後のplanは変更なし。
+      初囘の定期實行は2026-12-22 06:00 UTCに成功。UI・RESTとも5分窗を6/6地点で完全に讀み、goodを記録。
+      [最新plan](https://github.com/c4se-jp/martian_imperial_year_table/pull/698#issuecomment-7937012872)を參照。
+      alertの意圖的な缺損・停止遷移とメール通知の檢證、30日分のcustom metric蓄積後の
+      SLO値確認が殘る。集約器は 24 時閒以內の
+      缺損窗を補完するが、それより長い停止では過去窗が缺けるため SLO 値の扱ひを記錄する。
+      [SLO 調査メモ](SLO.md)に測定規則・實裝・制約を記錄。
+      2026-12-21 の直近 30 日分讀み取りでは、UI・REST とも 6 地點あるが、
+      各地點の記録窗は 4,019〜4,023 / 8,640。最初の點は 12 月 7 日で、
+      30 日分の履歷はまだない。各窗に複數點があるため、集約値を SLO の判定と
+      みなすこともできない。詳細は [SLO 調査メモ](SLO.md)を參照。
+- [ ] SLOの缺損入力・集約停止alertが意圖的な異常を通知すること、メール遷移、外部報吿前の失敗閾値を確認する。
 - [ ] 變換畫面、七曜表、月送り、SVG ダウンロード、REST、GraphQL、MCP の
-      合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
-      REST・GraphQL・MCP の固定入力の變換檢查を手動實行できるようにした。
+      合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
+      REST・GraphQL・MCP の固定入力の變換檢查を手動實行できるやうにした。
       REST・GraphQL の POST uptime check と通知を本番に適用し、設定を確認。
-      REST・GraphQL とも 6 地點の最新成功測定値を確認。
-      各 policy 自體の障害・復舊メールの直接檢證は未完了。
+      REST・GraphQL とも 6 地點の最新成功測定値を確認。
+      各 policy 自體の障礙・復舊メールの直接檢證は未完了。
       MCP の SSE 應答向け定期檢查・通知を本番に適用し、設定を確認。
-      6 地點の成功測定値を確認。意圖的な失敗で policy の OPEN と復舊後の CLOSED を確認。
-      障害・復舊メールの受信も確認。
-      監視停止檢知と畫面操作の監視は未設定。
-- [x] Cloud Run の 5xx アラートを本番に適用し、有効な policy と通知チャネルの設定を確認。
-- [x] Cloud Run の 5xx アラートの障害・復舊通知を檢證する。
+      6 地點の成功測定値を確認。意圖的な失敗で policy の OPEN と復舊後の CLOSED を確認。
+      障礙・復舊メールの受信も確認。
+      監視停止檢知と畫面操作の監視は未設定。
+- [x] Cloud Run の 5xx アラートを本番に適用し、有效な policy と通知チャネルの設定を確認。
+- [x] Cloud Run の 5xx アラートの障礙・復舊通知を檢證する。
       意圖的な 500 を 1 件送信し、指標・アラート發生とメール受信を確認濟み。
       アラートが復舊して閉じたことと、復舊メールの受信も確認濟み。
-- [x] コンテナ內 p95 と外形監視遲延の dashboard を OpenTofu で定義し、
+- [x] コンテナ內 p95 と外形監視遲延の dashboard を OpenTofu で定義し、
       本番に適用。Cloud Monitoring の畫面と時系列の値を確認。
 - [ ] Cloud Run の遲延アラートの必要性・閾値を判斷する。
 
-監視結果缺損について、Google の metric-absence の説明は uptime check の
-`check_passed` に metric-absence を使はないよう案内してゐる。監視停止を見逃さない
+監視結果缺損について、Google の metric-absence の說明は uptime check の
+`check_passed` に metric-absence を使はないよう案內してゐる。監視停止を見逃さない
 ための別の heartbeat と、その heartbeat 自體の缺損檢知を檢討する。
 
 ## DNS と IaC
@@ -55,31 +70,34 @@
 - [ ] 本番 Route 53 レコードの IaC 管理先と、安全な管理引き繼ぎ手順を決める。
 - [ ] 舊 AWS CDK の CloudFront 向け DNS 定義を安全に整理する。
       CDK deploy や stack 削除で本番 DNS を消去・上書きしないことを確認する。
-- [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
+- [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
 - [ ] OpenTofu state バケットの權限・バージョニングと復舊手順を確認する。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
 
 ## 費用・濫用對策
 
-- [ ] Google Cloud の予算アラートを確認し、未設定なら設定・通知を檢證する。
-      予算アラートは請求の上限ではない。
+- [ ] Google Cloud の豫算アラート通知を檢證する。2026-12-21 に Cloud Billing Budget API
+      を有效化して請求アカウントを確認し、既存豫算がないため、移行前の月額約 3,000 圓强を
+      初期閾値として本プロジェクト向け月額 3,000 JPY の豫算を作成。現在の支出が 50・90・
+      100% に達した際、確認濟みの Monitoring メール channel に通知する設定を再讀み取り。
+      豫算超過通知の實際の受信は未檢證。豫算アラートは請求の上限ではない。
 - [ ] Cloud Run のリクエスト數・エラー・資源使用と Hosting の配信量を觀察する。
 - [ ] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
       最大インスタンス數はレート制限や請求の上限ではない。
 - [ ] Google Cloud と殘存 AWS の實費を、移行前の月額 3,000 圓强と比較する。
 
-## 切り戻し・AWS 資源の整理
+## 切り戾し・AWS 資源の整理
 
-- [ ] 稼働中・切り戻し用の image digest の保持方針を決め、必要な `keep-` タグを付ける。
+- [ ] 稼働中・切り戾し用の image digest の保持方針を決め、必要な `keep-` タグを付ける。
       タグ移動の影響と cleanup policy を確認する。
-- [ ] Cloud Run と Firebase Hosting をそれぞれ以前の版本に戻す手順を檢證する。
-- [ ] AWS を切り戻し先として保持する期限を決める。
+- [ ] Cloud Run と Firebase Hosting をそれぞれ以前の版本に戾す手順を檢證する。
+- [ ] AWS を切り戾し先として保持する期限を決める。
 - [ ] CloudFront、API Gateway、Lambda、S3、Secrets Manager、Synthetics Canary 等の
-      依存・費用・保持データを確認し、Google Cloud 側の監視が整つてから停止・削除を判斷する。
+      依存・費用・保持データを確認し、Google Cloud 側の監視が整ってから停止・削除を判斷する。
 - [ ] Route 53 は本番 DNS に使用中のため、舊アプリ資源と區別する。
 
-## 後回し
+## 後囘し
 
 - [ ] MCP widget を廢止する。resource・tool metadata、build・同梱、
       ドキュメント、テストをまとめて整理する。廢止まで widget 實機檢證は行はない方針。
