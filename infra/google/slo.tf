@@ -56,7 +56,7 @@ resource "google_monitoring_slo" "availability" {
 
   windows_based_sli {
     window_period          = "300s"
-    good_bad_metric_filter = "metric.type=\"${google_monitoring_metric_descriptor.slo_window_good.type}\" AND metric.label.service=\"${each.key}\""
+    good_bad_metric_filter = "resource.type=\"global\" AND metric.type=\"${google_monitoring_metric_descriptor.slo_window_good.type}\" AND metric.label.service=\"${each.key}\""
   }
 }
 
@@ -112,7 +112,7 @@ resource "google_cloud_run_v2_job" "slo_collector" {
         resources {
           limits = {
             cpu    = "1"
-            memory = "256Mi"
+            memory = "512Mi"
           }
         }
       }
