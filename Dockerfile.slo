@@ -3,5 +3,7 @@ FROM node:26-bookworm-slim
 ENV NODE_ENV=production
 WORKDIR /app
 COPY infra/google/slo-collector.mjs ./slo-collector.mjs
+COPY infra/google/slo-collector-core.mjs ./slo-collector-core.mjs
+RUN node --input-type=module -e 'await import("./slo-collector-core.mjs")'
 USER node
 CMD ["node", "slo-collector.mjs"]
