@@ -53,6 +53,12 @@ jobs:
           tofu fmt -check
           tofu init -backend=false -lockfile=readonly
           tofu validate
+      - name: state bucket OpenTofuの設定を檢查する
+        working-directory: infra/google/state-bucket
+        run: |
+          tofu fmt -check
+          tofu init -backend=false -lockfile=readonly
+          tofu validate
       - name: deploy planの檢查をtestする
         run: >-
           node --test scripts/check-deploy-plan.test.mjs scripts/parse-mcp-response.test.mjs
