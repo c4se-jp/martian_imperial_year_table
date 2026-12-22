@@ -92,15 +92,15 @@ Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、
 
 設定追加は現在の deploy plan checker が拒否するため、自動 deploy の許可範圍を擴げず、
 本番の個別 plan を確認して手動 apply する。Cloud Scheduler API の有效化もこの plan に含む。
-2026-12-21 17:00 UTC（2026-12-22 02:00 JST）に既存 state
-`gs://c4se-197915-martian-tofu-state/martian` を使って plan を作成し、
+2026-12-22 04:25:07 UTC（13:25:07 JST）に既存 state
+`gs://c4se-197915-martian-tofu-state/martian` を使って現行設定の plan を作成し、
 18 resource create、2 update、0 destroy を確認した。2 update は既存 UI・REST uptime check の
 `selected_regions` を明示するもの。create は Cloud Scheduler API、SLO service・SLO・metric descriptor、
 Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、Job 專用 invoker、
 4 つの alert policy。既存の API image、5xx alert、latency dashboard、Hosting には變更がない。
 本番 apply は未實施であり、project-wide Monitoring role を含む個別 plan の承認が必要。
-この plan は custom service の `service_id` 指定と集約器 image digest の更新前に作成したため、
-applyには使はず、現行設定から plan を作り直して確認する。
+Cloud Run Job は image digest `sha256:03f8fe4eefe35bc1e2ffaf6220c233b137ca78ee3362e5c2c51071fc71e361c7` を使ふ。
+[planの資源別要約](https://github.com/c4se-jp/martian_imperial_year_table/pull/698#issuecomment-7937012872)を參照。
 適用後も新しい custom metric の rolling 30 日分が蓄積するまでは、十分な 30 日 SLO 値を評価できない。
 
 集約器が設定どほりに動くかは、本番に接續する前に正常・1 地點失敗・2 地點失敗・

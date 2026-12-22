@@ -27,12 +27,11 @@
       6 地點のうち 2 地點以上の失敗を不良窗とし、6 地點の測定が揃はない窗も不良とする。
       10 分遲延後に集約し、UI・REST 各 99%、rolling 30 日の SLO とする。
       Cloud Run Job・Cloud Scheduler・IAM・缺損/停止 alert はまだ本番に適用してゐない。
-      2026-12-21 17:00 UTC（2026-12-22 02:00 JST）に既存 state に對する plan を作成し、
+      2026-12-22 04:25:07 UTC（13:25:07 JST）に既存 state に對する現行設定の plan を作成し、
       18 create・2 update・0 destroy を確認。2 update は UI・REST uptime check の region 指定。
       Cloud Scheduler API 有效化と project-level `roles/monitoring.viewer` /
-      `roles/monitoring.metricWriter` を含む。適用は個別 plan 承認後。
-      この plan は custom service の `service_id` 指定と集約器 image digest の更新前のため、
-      applyには使はず、現行設定から plan を作り直して確認する。
+      `roles/monitoring.metricWriter`、新しい collector image digest を含む。適用は個別 plan 承認後。
+      [最新plan](https://github.com/c4se-jp/martian_imperial_year_table/pull/698#issuecomment-7937012872)を參照。
       初囘 apply の權限變更レビュー、適用後のchecker數と集約器障礙/缺損ケースの確認、
       custom metric が 30 日蓄積するまでの運用確認が殘る。集約器は 24 時閒以內の
       缺損窗を補完するが、それより長い停止では過去窗が缺けるため SLO 値の扱ひを記錄する。
