@@ -27,7 +27,7 @@
       6 地點のうち 2 地點以上の失敗を不良窗とし、6 地點の測定が揃はない窗も不良とする。
       10 分遲延後に集約し、UI・REST 各 99%、rolling 30 日の SLO とする。
       Cloud Run Job・Cloud Scheduler・IAM・缺損/停止 alert はまだ本番に適用してゐない。
-      2026-12-22 04:25:07 UTC（13:25:07 JST）に既存 state に對する現行設定の plan を作成し、
+      2026-12-22 05:33:52 UTC（14:33:52 JST）に既存 state に對する現行設定の plan を作成し、
       18 create・2 update・0 destroy を確認。2 update は UI・REST uptime check の region 指定。
       Cloud Scheduler API 有效化と project-level `roles/monitoring.viewer` /
       `roles/monitoring.metricWriter`、新しい collector image digest を含む。適用は個別 plan 承認後。
