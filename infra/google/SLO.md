@@ -59,6 +59,7 @@
 
 UI・REST はそれぞれ 99%、過去 30 日、5 分窗の window-based SLO とする。
 既存 uptime alert と同じく、6 地點中 2 地點以上で失敗した窗を不良とする。
+この閾値は既存 alert に合わせた暫定定義であり、運用側の確認までは外部向けのSLO報吿に使はない。
 uptime check は `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` の
 region を明示し、Google の既定 region 集合の變更で地理的範圍が擴がらないやうにする。
 `selected_regions` の enum 數は checker location の數ではない。[Google API の定義](https://github.com/googleapis/googleapis/blob/master/google/monitoring/v3/uptime.proto#L537-L542)
@@ -102,14 +103,18 @@ Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、
 `selected_regions` を明示するもの。create は Cloud Scheduler API、SLO service・SLO・metric descriptor、
 Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、Job 專用 invoker、
 4 つの alert policy。既存の API image、5xx alert、latency dashboard、Hosting には變更がない。
-本番 apply は未實施であり、project-wide Monitoring role を含む個別 plan の承認が必要。
+project-wide Monitoring roleを含むplanの承認を得て、2026-12-22に本番applyを完了した。
 Cloud Run Job は image digest `sha256:fa78a0f0c5b4d6c279ea05b675e95e9f733b39e63f21b1e034a24c228472c9da` を使ふ。
 [planの資源別要約](https://github.com/c4se-jp/martian_imperial_year_table/pull/698#issuecomment-7937012872)を參照。
-適用後も新しい custom metric の rolling 30 日分が蓄積するまでは、十分な 30 日 SLO 値を評価できない。
+2026-12-22 に18 resourceを作成し、既存 uptime check の2 region設定を更新した。
+初囘applyではMonitoring APIがSLO filterに単一resource typeを要求し、Cloud Run Jobのmemoryに512 MiBを要求したため、filterに `resource.type="global"` を追加し、memoryを `512Mi` に修正した。
+殘り5 resourceを再applyし、最終適用後のplanでresource変更がないことを確認した。
+初囘の定期實行は2026-12-22 06:00 UTCに成功。UI・RESTとも05:50 UTCの窓を6地点完全・良好として記録した。
+欠損・停止alertの意圖的な異常遷移とメール通知は未檢證。新しいcustom metricのrolling 30日分が蓄積するまでは、十分な30日SLO値を評価できない。
 
-集約器が設定どほりに動くかは、本番に接續する前に正常・1 地點失敗・2 地點失敗・
-一部缺損・全缺損・窗境界・遲延データを含むデータで確認する。實測測定値の發生時刻から
-到着時刻は分からないので、10 分の cut-off が適切かは継續して確認する。
+本番の初囘窓で正常系を確認した。障礙・缺損・窗境界・遲延到着のケースとalert通知は未檢證で、
+別途確認が必要である。實測測定値の發生時刻から到着時刻は分からないので、
+10 分の cut-off が適切かは継續して確認する。
 
 ### 旧集約規則の試作品
 
@@ -121,7 +126,8 @@ Cloud Run Job は image digest `sha256:fa78a0f0c5b4d6c279ea05b675e95e9f733b39e63
 窗は開始を含み終了を含まず、締切後に到着した點は採用しない。
 
 `node --test infra/google/uptime-slo-experiment.test.mjs` で旧試作品の判定規則を
-人工データで確認できる。これは現行集約器の動作確認ではない。現在の集約器の正常・障礙・
-缺損・窗境界・遲延到着の確認は、本番 apply 前に別途必要である。
+人工データで確認できる。これは現行集約器の動作確認ではない。現行集約器は本番の正常系を
+確認濟みで、障礙・缺損・窗境界・遲延到着のruntime確認が殘る。
 
-SLO 集約・監視停止檢知の資源定義は追加したが、本番への適用と動作確認は未完了。
+SLO 集約・監視停止檢知のresourceは本番適用濟み。正常系の初囘実行を確認したが、
+alert遷移とメール通知、30日分のSLO値確認は未完了。
