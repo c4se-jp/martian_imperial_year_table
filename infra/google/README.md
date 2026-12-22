@@ -189,6 +189,8 @@ plan をレビューし手動適用してください。自動デプロイで許
 
 初囘適用では `Cloud Scheduler API` も OpenTofu で有效化します。集約器イメージを
 Artifact Registry に公開し、リポジトリ直下から、例えば次のように build します。
+`Dockerfile.slo` は entrypoint と core module の兩方を `/app` に複寫し、build 中に
+core module の import を檢證します。
 
 ```sh
 gcloud auth configure-docker asia-northeast1-docker.pkg.dev --quiet

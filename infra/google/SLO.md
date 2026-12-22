@@ -99,8 +99,8 @@ Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、
 Cloud Run Job・Scheduler、2 つの service account、project IAM role 2 件、Job 專用 invoker、
 4 つの alert policy。既存の API image、5xx alert、latency dashboard、Hosting には變更がない。
 本番 apply は未實施であり、project-wide Monitoring role を含む個別 plan の承認が必要。
-この plan は custom service の `service_id` 指定を修正する前に作成したため、applyには使はず、
-現行設定から plan を作り直して確認する。
+この plan は custom service の `service_id` 指定と集約器 image digest の更新前に作成したため、
+applyには使はず、現行設定から plan を作り直して確認する。
 適用後も新しい custom metric の rolling 30 日分が蓄積するまでは、十分な 30 日 SLO 値を評価できない。
 
 集約器が設定どほりに動くかは、本番に接續する前に正常・1 地點失敗・2 地點失敗・

@@ -38,7 +38,7 @@ variable "api_image" {
 variable "slo_collector_image_digest" {
   type        = string
   description = "SLO 集約 Job 專用イメージの digest。更新時は別途 plan を適用する。"
-  default     = "sha256:ada638f377fecba827e9105bf190dea148310e62330cadef1d7b024022a945f0"
+  default     = "sha256:03f8fe4eefe35bc1e2ffaf6220c233b137ca78ee3362e5c2c51071fc71e361c7"
 
   validation {
     condition     = can(regex("^sha256:[0-9a-f]{64}$", var.slo_collector_image_digest))
