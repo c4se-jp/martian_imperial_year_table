@@ -21,48 +21,62 @@ const token = await getAccessToken();
 const now = Date.now();
 const targetEnd = Math.floor(now / windowMs) * windowMs - ingestionDelayMs;
 
+const failedServices = [];
 for (const [service, checkId] of Object.entries(checks)) {
-  const latest = await latestWrittenWindow(service, token, now);
-  const ends = [];
+  try {
+    const latest = await latestWrittenWindow(service, token, now);
+    const ends = [];
 
-  if (latest === null) {
-    ends.push(targetEnd);
-  } else {
-    const firstWritableEnd = Math.ceil((now - maxBackfillAgeMs + windowMs) / windowMs) * windowMs;
-    const firstMissingEnd = latest + windowMs;
-    if (firstMissingEnd < firstWritableEnd) {
-      console.warn(JSON.stringify({
+    if (latest === null) {
+      ends.push(targetEnd);
+    } else {
+      const firstWritableEnd = Math.ceil((now - maxBackfillAgeMs + windowMs) / windowMs) * windowMs;
+      const firstMissingEnd = latest + windowMs;
+      if (firstMissingEnd < firstWritableEnd) {
+        console.warn(JSON.stringify({
+          service,
+          event: "unrecoverable_window_gap",
+          skippedWindows: Math.floor((firstWritableEnd - firstMissingEnd) / windowMs),
+        }));
+      }
+      for (let end = Math.max(firstMissingEnd, firstWritableEnd);
+        end <= targetEnd && ends.length < maxWindowsPerRun;
+        end += windowMs) {
+        ends.push(end);
+      }
+    }
+
+    for (const end of ends) {
+      const result = await readAndWriteWindow({
         service,
-        event: "unrecoverable_window_gap",
-        skippedWindows: Math.floor((firstWritableEnd - firstMissingEnd) / windowMs),
+        checkId,
+        end,
+        token,
+        projectId,
+        expectedCheckerCount,
+        writeWindowFn: writeWindow,
+      });
+      console.log(JSON.stringify({
+        service,
+        windowEnd: new Date(end).toISOString(),
+        good: result.good,
+        dataComplete: result.complete,
+        failedCheckers: result.failed,
+        observedCheckers: result.observed,
       }));
     }
-    for (let end = Math.max(firstMissingEnd, firstWritableEnd);
-      end <= targetEnd && ends.length < maxWindowsPerRun;
-      end += windowMs) {
-      ends.push(end);
-    }
-  }
-
-  for (const end of ends) {
-    const result = await readAndWriteWindow({
+  } catch (error) {
+    failedServices.push(service);
+    console.error(JSON.stringify({
       service,
-      checkId,
-      end,
-      token,
-      projectId,
-      expectedCheckerCount,
-      writeWindowFn: writeWindow,
-    });
-    console.log(JSON.stringify({
-      service,
-      windowEnd: new Date(end).toISOString(),
-      good: result.good,
-      dataComplete: result.complete,
-      failedCheckers: result.failed,
-      observedCheckers: result.observed,
+      event: "service_collection_failed",
+      error: error instanceof Error ? error.message : String(error),
     }));
   }
+}
+
+if (failedServices.length > 0) {
+  throw new Error(`SLO collection failed for: ${failedServices.join(", ")}`);
 }
 
 function requiredEnv(name) {
