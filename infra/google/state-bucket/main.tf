@@ -26,6 +26,20 @@ variable "bucket_name" {
 
 variable "state_object_prefix" {
   type = string
+
+  validation {
+    condition     = length(var.state_object_prefix) > 0
+    error_message = "state_object_prefix must not be empty."
+  }
+}
+
+variable "backend_state_prefix" {
+  type = string
+
+  validation {
+    condition     = length(var.backend_state_prefix) > 0
+    error_message = "backend_state_prefix must not be empty."
+  }
 }
 
 variable "noncurrent_age_days" {
@@ -86,5 +100,13 @@ resource "google_storage_bucket" "state" {
 
   lifecycle {
     prevent_destroy = true
+
+    precondition {
+      condition = (
+        !startswith(var.state_object_prefix, var.backend_state_prefix) &&
+        !startswith(var.backend_state_prefix, var.state_object_prefix)
+      )
+      error_message = "backend_state_prefix and state_object_prefix must not overlap."
+    }
   }
 }

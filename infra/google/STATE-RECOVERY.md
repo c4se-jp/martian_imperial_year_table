@@ -50,6 +50,13 @@ state object prefix、保持条件、soft delete期間はoperator-onlyの変数�
    PY
    ```
 
+5. 調査後、候補stateの保存が不要であることを確認してから、一時ファイルと空になった作業用directoryを削除する。
+
+   ```sh
+   rm -f -- "${STATE_DIR}/candidate.tfstate"
+   rmdir -- "$STATE_DIR"
+   ```
+
 ## 復元判断
 
 - 現行stateと候補のlineage・serial、実resource、deploy履歴を比較する。stateの復元だけでは
