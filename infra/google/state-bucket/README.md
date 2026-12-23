@@ -13,33 +13,55 @@ lifecycle ruleは現行世代を保持し、古い世代に非同期で適用さ
 設定で維持します。この保持條件は古い世代を削除する基準であり、保存容量や料金の上限では
 ありません。
 
-## importとplanの確認
+## 初回import・plan・apply
 
 本番deploy workflowからこのstackを實行しないでください。Google Cloudの認證を設定した
 信賴できる運用環境で、`STATE_BUCKET_NAME`、`STATE_BUCKET_BACKEND_PREFIX`、
-`STATE_BUCKET_VAR_FILE`に非公開の値を設定し、初期化・import・planを行ひます。
+`STATE_BUCKET_VAR_FILE`に非公開の値を設定してください。`STATE_BUCKET_VAR_FILE`には
+`terraform.tfvars.example`を基に作成した、repository外の變數ファイルを指定します。
+以下はrepository rootから、同じshell sessionで實行します。
+
+まず、初回だけ旣存bucketをimportし、planを作成して内容を確認します。既にこのstackへ
+import濟みの場合はimport commandを飛ばしてください。
 
 ```sh
+set -eu
 test -n "$STATE_BUCKET_NAME"
 test -n "$STATE_BUCKET_BACKEND_PREFIX"
 test -n "$STATE_BUCKET_VAR_FILE"
 
-tofu -chdir=infra/google/state-bucket init -input=false \
+umask 077
+STATE_BUCKET_TMP_DIR="$(mktemp -d)"
+STATE_BUCKET_PLAN="${STATE_BUCKET_TMP_DIR}/state-bucket.tfplan"
+trap 'rm -f -- "$STATE_BUCKET_PLAN"; rmdir -- "$STATE_BUCKET_TMP_DIR"' EXIT
+
+cd infra/google/state-bucket
+
+tofu init -input=false \
   -backend-config="bucket=${STATE_BUCKET_NAME}" \
   -backend-config="prefix=${STATE_BUCKET_BACKEND_PREFIX}"
 
-tofu -chdir=infra/google/state-bucket import -input=false \
+tofu import -input=false \
   -var-file="$STATE_BUCKET_VAR_FILE" \
   -var="backend_state_prefix=${STATE_BUCKET_BACKEND_PREFIX}" \
   google_storage_bucket.state "$STATE_BUCKET_NAME"
 
-tofu -chdir=infra/google/state-bucket plan -input=false \
+tofu plan -input=false \
   -var-file="$STATE_BUCKET_VAR_FILE" \
-  -var="backend_state_prefix=${STATE_BUCKET_BACKEND_PREFIX}"
+  -var="backend_state_prefix=${STATE_BUCKET_BACKEND_PREFIX}" \
+  -out="$STATE_BUCKET_PLAN"
+
+tofu show "$STATE_BUCKET_PLAN"
 ```
 
-許容できるplanは、旣存bucketにlifecycle ruleを追加する變更だけです。bucketの置換・削除、
-location、storage class、access、versioning、soft deleteの設定變更がplanに含まれる場合は
-停止してください。plan全體を確認し、明示的な承認を得てからapplyしてください。importや
-planの不一致を解消するために`force_destroy`を使ったり、`prevent_destroy`を外したりしないで
-ください。
+planには秘密値が含まれる可能性があるため、運用環境内で確認し、出力を公開しないでください。
+許容できるplanは旣存bucketにlifecycle ruleを追加する變更だけです。bucketの置換・削除、
+location、storage class、access、versioning、soft deleteの設定變更が含まれる場合は停止します。
+plan全體を確認し、明示的な承認を得た後、同じshell sessionで保存濟みplanをapplyします。
+
+```sh
+tofu apply -input=false "$STATE_BUCKET_PLAN"
+```
+
+shellを終了すると一時plan fileを削除します。importやplanの不一致を解消するために
+`force_destroy`を使ったり、`prevent_destroy`を外したりしないでください。
