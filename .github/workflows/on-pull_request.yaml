@@ -57,6 +57,7 @@ jobs:
         run: >-
           node --test scripts/check-deploy-plan.test.mjs scripts/parse-mcp-response.test.mjs
           scripts/check-api-synthetic.test.mjs infra/google/uptime-slo-experiment.test.mjs
+          scripts/detect-macos-changes.test.mjs
 
   test:
     permissions:

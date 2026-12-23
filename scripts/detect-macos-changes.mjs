@@ -198,10 +198,15 @@ if (!macosTests && changedPaths.includes("package.json")) {
 }
 
 if (!macosTests && changedPaths.includes("package-lock.json")) {
-  macosTests = lockfileAffectsMacOS(
-    readJsonAt(BASE_SHA, "package-lock.json"),
-    readJsonAt(HEAD_SHA, "package-lock.json"),
-  );
+  try {
+    macosTests = lockfileAffectsMacOS(
+      readJsonAt(BASE_SHA, "package-lock.json"),
+      readJsonAt(HEAD_SHA, "package-lock.json"),
+    );
+  } catch (error) {
+    console.warn(`npm lockfile のmacOS依存を判定できません。macOS testを實行します: ${error.message}`);
+    macosTests = true;
+  }
 }
 
 console.log(`macos_tests=${macosTests}`);
