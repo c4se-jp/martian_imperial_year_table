@@ -1,4 +1,4 @@
-import { handle } from "hono/aws-lambda";
+import { handle } from "@hono/aws-lambda";
 import { startTelemetry } from "./telemetry.js";
 import { app } from "./app.js";
 
