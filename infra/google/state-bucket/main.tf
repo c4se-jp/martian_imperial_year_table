@@ -17,7 +17,7 @@ provider "google" {
 }
 
 variable "project_id" {
-  type    = string
+  type = string
 }
 
 variable "bucket_name" {
