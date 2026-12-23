@@ -1,7 +1,7 @@
 # AWS から Google Cloud への移行 backlog
 
 作業を進めるたびに該當項目と確認結果を更新する。完了は實際に檢證できた範圍に限る。
-本番の削除・切替・權限變更は、個別の計畫と必要な承認を得てから行ふ。
+本番の削除・切替・權限變更は、個別の計劃と必要な承認を得てから行ふ。
 
 ## 完了濟み
 
@@ -18,12 +18,12 @@
 - [x] Cloud Monitoring のメール通知先を、一時的な uptime check・policy の
       意圖的な失敗・復舊で檢證し、兩方のメール受信を確認。一時資源は削除。
       既存の各 uptime policy 自體の障礙・復舊通知を直接檢證したわけではない。
-- [x] SLO 測定値の缺損と集約停止を検知する alert を本番に適用。
+- [x] SLO 測定値の缺損と集約停止を檢知する alert を本番に適用。
 - [x] UI と REST の可用性 SLO を設計・設定する。暫定目標は各 99%、過去 30 日。
       集約規則・5 分閒隔・缺損時の判定を決定し、OpenTofu 定義と專用集約器を追加。
       uptime check の4 regionを `USA`・`EUROPE`・`SOUTH_AMERICA`・`ASIA_PACIFIC` に固定。
       region數とchecker location數は一致せず、pin前の實測では6地點。適用後の初囘實行でも
-      UI・RESTとも6/6地点を確認。今後の測定で異なれば `EXPECTED_CHECKER_COUNT` を更新する。
+      UI・RESTとも6/6地點を確認。今後の測定で異なれば `EXPECTED_CHECKER_COUNT` を更新する。
       6 地點のうち 2 地點以上の失敗を不良窗とし、6 地點の測定が揃はない窗も不良とする。
       10 分遲延後に集約し、UI・REST 各 99%、rolling 30 日の SLO とする。
       2026-12-22 05:33:52 UTC（14:33:52 JST）に既存 state に對する現行設定の plan を作成し、
@@ -31,15 +31,15 @@
       Cloud Scheduler API 有效化と project-level `roles/monitoring.viewer` /
       `roles/monitoring.metricWriter` を含むplanの承認を得て、2026-12-22に全資源を適用。
       初囘applyでSLO filterとJob memoryのAPI要件が不足してゐたため修正し、殘り5資源を再apply。
-      最終適用は18 create・2 update・0 destroy。適用後のplanは変更なし。
-      初囘の定期實行は2026-12-22 06:00 UTCに成功。UI・RESTとも5分窗を6/6地点で完全に讀み、goodを記録。
+      最終適用は18 create・2 update・0 destroy。適用後のplanは變更なし。
+      初囘の定期實行は2026-12-22 06:00 UTCに成功。UI・RESTとも5分窗を6/6地點で完全に讀み、goodを記錄。
       [最新plan](https://github.com/c4se-jp/martian_imperial_year_table/pull/698#issuecomment-7937012872)を參照。
       alertの意圖的な缺損・停止遷移とメール通知の檢證、30日分のcustom metric蓄積後の
       SLO値確認が殘る。集約器は 24 時閒以內の
       缺損窗を補完するが、それより長い停止では過去窗が缺けるため SLO 値の扱ひを記錄する。
       [SLO 調査メモ](SLO.md)に測定規則・實裝・制約を記錄。
       2026-12-21 の直近 30 日分讀み取りでは、UI・REST とも 6 地點あるが、
-      各地點の記録窗は 4,019〜4,023 / 8,640。最初の點は 12 月 7 日で、
+      各地點の記錄窗は 4,019〜4,023 / 8,640。最初の點は 12 月 7 日で、
       30 日分の履歷はまだない。各窗に複數點があるため、集約値を SLO の判定と
       みなすこともできない。詳細は [SLO 調査メモ](SLO.md)を參照。
 - [ ] SLOの缺損入力・集約停止alertが意圖的な異常を通知すること、メール遷移、外部報吿前の失敗閾値を確認する。
@@ -72,9 +72,9 @@
       CDK deploy や stack 削除で本番 DNS を消去・上書きしないことを確認する。
 - [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
-- [x] state bucketのlifecycle保持ルールを専用OpenTofu stackに定義し、`prevent_destroy`を設定。PR CIのfmt/init/validate成功を確認。
-- [ ] 本番bucketへの設定planを確認・承認して適用し、effective IAM監査と復旧手順を確認する。
-      project・bucket・保持条件などの値はoperator-onlyの変数ファイルから渡す。
+- [x] state bucketのlifecycle保持ルールを專用OpenTofu stackに定義し、`prevent_destroy`を設定。PR CIのfmt/init/validate成功を確認。
+- [ ] 本番bucketへの設定planを確認・承認して適用し、effective IAM監査と復舊手順を確認する。
+      project・bucket・保持條件などの値はoperator-onlyの變數ファイルから渡す。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
 

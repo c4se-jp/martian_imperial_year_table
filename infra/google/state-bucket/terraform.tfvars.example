@@ -1,4 +1,4 @@
-# REPLACE_MEと0を、運用者が確認した実値に置き換える。
+# REPLACE_MEと0を、運用者が確認した實値に置き換える。
 project_id                   = "REPLACE_ME"
 bucket_name                  = "REPLACE_ME"
 state_object_prefix          = "REPLACE_ME"
