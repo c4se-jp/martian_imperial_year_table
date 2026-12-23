@@ -1,25 +1,23 @@
-# OpenTofu state bucket
+# OpenTofu state bucketの管理
 
-This stack manages lifecycle retention for an existing state bucket. The bucket
-name, state object prefix, and retention thresholds are supplied by an
-operator-only variable file and are intentionally omitted from this repository.
-Use a separate backend prefix so the bucket does not manage its own state object.
-The file must provide `project_id`, `bucket_name`, `state_object_prefix`,
-`backend_state_prefix`, `noncurrent_age_days`, `minimum_newer_versions`, and
-`soft_delete_retention_seconds`. Start from `terraform.tfvars.example` and keep
-the private variable file outside the repository. The backend prefix and the
-state object prefix must not overlap; the stack rejects overlapping values.
+このstackは、既存state bucketのlifecycleによる保持設定を管理します。bucket名、state
+objectのprefix、保持条件は運用者専用の変数ファイルから渡し、公開repositoryには含めません。
+stack自身のstateを保持対象にしないため、backendには別のprefixを指定してください。
+変数ファイルには`project_id`、`bucket_name`、`state_object_prefix`、
+`backend_state_prefix`、`noncurrent_age_days`、`minimum_newer_versions`、
+`soft_delete_retention_seconds`を設定します。`terraform.tfvars.example`を雛形として使い、
+実値を入れた変数ファイルはrepositoryの外に保管してください。backend prefixとstate
+object prefixは互いに前方一致しない値にします。重なりがあればstackのplanが拒否されます。
 
-The rule preserves the current object generation and applies asynchronously to
-older versions. The existing soft-delete policy remains in place. This is a
-retention limit for older generations, not a storage-cost ceiling.
+lifecycle ruleは現行世代を保持し、古い世代に非同期で適用されます。soft deleteの保持期間も
+設定で維持します。この保持条件は古い世代を削除する基準であり、保存容量や料金の上限では
+ありません。
 
-## Import and inspect
+## importとplanの確認
 
-Do not run this stack from the production deploy workflow. From a trusted
-operator environment with Google credentials, set `STATE_BUCKET_NAME`,
-`STATE_BUCKET_BACKEND_PREFIX`, and `STATE_BUCKET_VAR_FILE` to their private
-values, then initialize, import, and inspect the plan:
+本番deploy workflowからこのstackを実行しないでください。Google Cloudの認証を設定した
+信頼できる運用環境で、`STATE_BUCKET_NAME`、`STATE_BUCKET_BACKEND_PREFIX`、
+`STATE_BUCKET_VAR_FILE`に非公開の値を設定し、初期化・import・planを行います。
 
 ```sh
 test -n "$STATE_BUCKET_NAME"
@@ -40,8 +38,8 @@ tofu -chdir=infra/google/state-bucket plan -input=false \
   -var="backend_state_prefix=${STATE_BUCKET_BACKEND_PREFIX}"
 ```
 
-The acceptable plan adds only the lifecycle rule in place. Stop if it proposes
-bucket replacement, deletion, or changes to location, storage class, access,
-versioning, or soft-delete settings. Review the full plan and obtain explicit
-approval before apply. Never use `force_destroy` or remove the
-`prevent_destroy` guard to solve an import or plan discrepancy.
+許容できるplanは、既存bucketにlifecycle ruleを追加する変更だけです。bucketの置換・削除、
+location、storage class、access、versioning、soft deleteの設定変更がplanに含まれる場合は
+停止してください。plan全体を確認し、明示的な承認を得てからapplyしてください。importや
+planの不一致を解消するために`force_destroy`を使ったり、`prevent_destroy`を外したりしないで
+ください。
