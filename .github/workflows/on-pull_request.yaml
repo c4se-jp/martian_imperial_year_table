@@ -15,7 +15,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
-      changed: ${{ steps.paths.outputs.changed }}
+      macos_tests: ${{ steps.paths.outputs.macos_tests }}
+      swift_lint: ${{ steps.paths.outputs.swift_lint }}
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,20 +29,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          files=$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" -- \
-            macos/ \
-            packages/imperial_calendar/ \
-            packages/martian_ui/src/lib/conversion.ts \
-            packages/martian_ui/public/favicon.png \
-            ':(glob)packages/*/package.json' \
-            package.json package-lock.json .npmrc tsconfig.json \
-            .github/workflows/on-pull_request.yaml)
-          if [ -n "$files" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: node scripts/detect-macos-changes.mjs >> "$GITHUB_OUTPUT"
 
   validate-tofu:
     permissions:
@@ -69,6 +57,7 @@ jobs:
         run: >-
           node --test scripts/check-deploy-plan.test.mjs scripts/parse-mcp-response.test.mjs
           scripts/check-api-synthetic.test.mjs infra/google/uptime-slo-experiment.test.mjs
+          scripts/detect-macos-changes.test.mjs
 
   test:
     permissions:
@@ -105,7 +94,7 @@ jobs:
 
   test-macos:
     needs: macos-changes
-    if: needs.macos-changes.outputs.changed == 'true'
+    if: needs.macos-changes.outputs.macos_tests == 'true'
     permissions:
       contents: read
     runs-on: macos-26
@@ -141,7 +130,7 @@ jobs:
 
   lint-swift:
     needs: macos-changes
-    if: needs.macos-changes.outputs.changed == 'true'
+    if: needs.macos-changes.outputs.swift_lint == 'true'
     permissions:
       contents: read
     runs-on: macos-26
