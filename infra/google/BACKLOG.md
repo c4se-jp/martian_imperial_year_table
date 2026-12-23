@@ -72,10 +72,10 @@
       CDK deploy や stack 削除で本番 DNS を消去・上書きしないことを確認する。
 - [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
-- [ ] OpenTofu state バケットの權限・バージョニングと復舊手順を確認する。
-      bucket lifecycleは専用OpenTofu stackで管理し、project・bucket・保持条件などの値は
-      operator-onlyの変数から渡す。effective IAMの完全監査とsoft-deleted bucket復元手順の
-      確認は未完了。手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
+- [x] state bucketのlifecycle保持ルールを専用OpenTofu stackに定義し、`prevent_destroy`を設定。PR CIのfmt/init/validate成功を確認。
+- [ ] 本番bucketへの設定planを確認・承認して適用し、effective IAM監査と復旧手順を確認する。
+      project・bucket・保持条件などの値はoperator-onlyの変数ファイルから渡す。
+      手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
 
 ## 費用・濫用對策
