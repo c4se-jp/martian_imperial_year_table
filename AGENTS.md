@@ -1,2 +1,4 @@
 - コメントは日本語で書く。
 - `/martian_imperial_year_table_py/` ディレクトリには舊い實裝を殘してゐるだけである。無視して。
+- `main` へ直接 push しない。変更は作業ブランチに commit し、pull request を作成する。
+- 作業ブランチの作成、変更の記錄、fetch・push など、リポジトリー操作には git command を使ふ。
