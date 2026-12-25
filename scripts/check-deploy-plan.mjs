@@ -74,6 +74,14 @@ function rejectUnknown(value, path = "") {
 
 for (const drift of plan.resource_drift ?? []) {
   if (drift.mode === "data") continue;
+  if (drift.address === "google_project_iam_member.slo_collector_metric_writer" &&
+      isDeepStrictEqual(drift.change.actions, ["update"]) &&
+      drift.change.before && drift.change.after) {
+    // OpenTofu が IAM member を更新 drift として報告しても、refresh 後の plan が no-op なら適用を妨げない。
+    const resource = plan.resource_changes.find(({ address }) => address === drift.address);
+    if (resource && isDeepStrictEqual(resource.change.actions, ["no-op"]) &&
+        isDeepStrictEqual(normalize(resource.change.after), normalize(drift.change.after))) continue;
+  }
   if (drift.type === "google_monitoring_alert_policy" &&
       isDeepStrictEqual(drift.change.actions, ["update"]) &&
       drift.change.before && drift.change.after) {
