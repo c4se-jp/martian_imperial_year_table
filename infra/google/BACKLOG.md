@@ -76,7 +76,11 @@
 
 ## DNS と IaC
 
-- [ ] 本番 Route 53 レコードの IaC 管理先と、安全な管理引き繼ぎ手順を決める。
+- [x] 本番 Route 53 レコードの IaC 管理先と、安全な管理引き繼ぎ手順を決める。
+      Route 53 を authoritative DNS として維持し、active record は舊 CDK app stack から分離した
+      専用 OpenTofu stack `infra/aws/dns` で管理する方針を決定。import 前の inventory、CDK retain・
+      detach、OpenTofu import/no-op plan、DNS/TXT 確認の順序を[手順書](../aws/DNS-HANDOFF.md)に記錄。
+      live zone/state backend の準備と引き継ぎ作業は、舊 CDK DNS 定義の安全な整理項目で實行する。
 - [ ] 舊 AWS CDK の CloudFront 向け DNS 定義を安全に整理する。
       CDK deploy や stack 削除で本番 DNS を消去・上書きしないことを確認する。
       2026-12-28 に source を確認し、CDK が本番 hostname の A/AAAA を CloudFront alias として
@@ -119,6 +123,10 @@
       100% に達した際、確認濟みの Monitoring メール channel に通知する設定を再讀み取り。
       豫算超過通知の實際の受信は未檢證。豫算アラートは請求の上限ではない。
 - [ ] Cloud Run のリクエスト數・エラー・資源使用と Hosting の配信量を觀察する。
+      2026-12-28 に Monitoring API で Cloud Run request / CPU / memory と Firebase Hosting egress 指標、
+      直近データを確認。dashboard は未作成。現在の CLI 認証は Monitoring を讀めるが既存 IaC state の
+      読み取りで 403 となったため、state を認可された operator の下で plan/apply する必要がある。
+      state を迂回して dashboard を直接作成すると IaC drift になるため作成してゐない。
 - [ ] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
       最大インスタンス數はレート制限や請求の上限ではない。
 - [ ] Google Cloud と殘存 AWS の實費を、移行前の月額 3,000 圓强と比較する。

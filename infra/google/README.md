@@ -110,7 +110,9 @@ Hosting と Cloud Run のデプロイは別々です。互換性を考慮して�
 
 Route 53 の本番ドメインは Firebase Hosting の A レコードを向いてゐます。
 Firebase の所有權確認 TXT と既存の Google サイト確認 TXT を維持してください。
-これらの DNS レコードは現時點では OpenTofu 管理外です。
+DNS の管理先は舊 CDK app stack から分離した専用 OpenTofu stack `infra/aws/dns` と決定しましたが、
+live record の inventory・import・state backend は未整備です。安全な引き継ぎ順序は
+[DNS handoff 手順](../aws/DNS-HANDOFF.md)を参照してください。
 AWS の CDK 定義には舊 CloudFront 向けレコードが殘ってゐるため、
 手動で CDK deploy を實行すると本番 DNS に影響するおそれがあります。
 AWS の資源は切り戾し用に殘してをり、削除する前に依存關係を確認してください。
