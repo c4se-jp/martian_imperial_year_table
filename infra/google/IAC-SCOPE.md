@@ -4,13 +4,13 @@
 
 Google Cloud のリソースは責務ごとに分けて OpenTofu で管理する。旣存の本番資源は新しい state に作り直さず、移行時は專用 stack へ旣存資源を import し、no-op plan を確認してから管理を引き繼ぐ。
 
-| stack・設定 | 管理する對象 | 適用方法 |
-| --- | --- | --- |
-| `infra/google` の旣存 state | Artifact Registry、Cloud Run、Monitoring、SLO 集約 Job・Scheduler と、それらに必要な API 有效化 | 旣存 state を繼續利用。image 以外の plan は本番 deploy workflow で拒否し、インフラ變更は個別 plan を確認して手動適用 |
+| stack・設定                                  | 管理する對象                                                                                                                                                                            | 適用方法                                                                                                                                                                 |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `infra/google` の旣存 state                  | Artifact Registry、Cloud Run、Monitoring、SLO 集約 Job・Scheduler と、それらに必要な API 有效化                                                                                         | 旣存 state を繼續利用。image 以外の plan は本番 deploy workflow で拒否し、インフラ變更は個別 plan を確認して手動適用                                                     |
 | `infra/google/foundation` の新しい專用 state | Firebase Hosting site と獨自 domain の設定、Hosting・WIF/IAM に必要な API 有效化、GitHub OIDC の Workload Identity Federation、專用 deploy service account、その account に限定した權限 | 旣存の private state bucket に重複しない專用 prefix を用意し、認可された operator が import・plan を確認して手動適用。通常の production deploy workflow からは實行しない |
-| `infra/aws/dns`（引き繼ぎ後） | Route 53 の本番 A・AAAA と Firebase / Google site verification TXT record | DNS handoff 手順に從って旣存 record を import し、別の AWS operator が管理 |
-| GitHub `production` environment | WIF provider 名・deploy service account 名など workflow の參照値、および旣存の通知先・任意の browser 計測用 secret | GitHub environment の設定として管理。credential や token を repository に保存しない |
-| repository の `firebase.json` | Hosting の配信 directory、headers、redirects、rewrites、ignore | version control で變更をレビューし、GitHub Actions が UI artifact を deploy |
+| `infra/aws/dns`（引き繼ぎ後）                | Route 53 の本番 A・AAAA と Firebase / Google site verification TXT record                                                                                                               | DNS handoff 手順に從って旣存 record を import し、別の AWS operator が管理                                                                                               |
+| GitHub `production` environment              | WIF provider 名・deploy service account 名など workflow の參照値、および旣存の通知先・任意の browser 計測用 secret                                                                      | GitHub environment の設定として管理。credential や token を repository に保存しない                                                                                      |
+| repository の `firebase.json`                | Hosting の配信 directory、headers、redirects、rewrites、ignore                                                                                                                          | version control で變更をレビューし、GitHub Actions が UI artifact を deploy                                                                                              |
 
 Firebase Hosting の site に對する custom domain 設定は Google Cloud 側で管理するが、DNS record は `infra/aws/dns` だけが所有する。Firebase stack から DNS record を作成・變更・削除せず、旣存の所有權確認 TXT と Google site verification TXT を保持する。同じ owner name / type の TXT がある場合は record set 全體を保全する。
 
