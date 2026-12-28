@@ -82,6 +82,9 @@ export class MartianSiteStack extends Stack {
           beforeInstall(): string[] {
             return [];
           },
+          afterBundling(): string[] {
+            return [];
+          },
         },
         banner: "const __lambdaImportMetaUrl = require('node:url').pathToFileURL(__filename).href;",
         define: {
