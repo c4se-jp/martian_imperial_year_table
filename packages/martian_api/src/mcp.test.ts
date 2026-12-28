@@ -131,7 +131,7 @@ describe("/mcp", () => {
     expect(result.content[0]?.text).toContain("Timezone must be in format");
   });
 
-  test("resources/list で widget resource を公開しない", async () => {
+  test("resources/list を公開せず method not found を返す", async () => {
     const response = await postMcp({
       jsonrpc: "2.0",
       id: 5,
@@ -141,11 +141,9 @@ describe("/mcp", () => {
     expect(response.status).toBe(200);
 
     const jsonrpc = await parseSseJsonRpc(response);
-    expect(jsonrpc.error).toBeUndefined();
     expect(jsonrpc.id).toBe(5);
-
-    const result = jsonrpc.result as { resources: unknown[] };
-    expect(result.resources).toEqual([]);
+    expect(jsonrpc.error).toEqual({ code: -32601, message: "Method not found" });
+    expect(jsonrpc.result).toBeUndefined();
   });
 
   test("Accept が application/json のみでも接續できる", async () => {
