@@ -59,7 +59,13 @@
       アラートが復舊して閉じたことと、復舊メールの受信も確認濟み。
 - [x] コンテナ內 p95 と外形監視遲延の dashboard を OpenTofu で定義し、
       本番に適用。Cloud Monitoring の畫面と時系列の値を確認。
-- [ ] Cloud Run の遲延アラートの必要性・閾値を判斷する。
+- [x] Cloud Run の service-wide p95 遲延 alert は現時點では設定しないと判斷。
+      直近30日間の5分集約 series は 5,821/8,640 窗あり、各窓の p95 最大値の95 percentileは
+      32.8秒。metric の route label は空で、直近7日間の10秒以上の2xx request log 30件は
+      すべて `/mcp`、約31秒だった。REST・GraphQL・MCP の外形監視 p95 は 0.55〜0.70秒だが、
+      直近30日の記錄窓は 3,715〜3,911/8,640。long-running MCP request を含む集約値から
+      一般 request の妥當な閾値は決められない。path別の遲延指標と latency objective を
+      定めた後に再檢討する。
 
 監視結果缺損について、Google の metric-absence の說明は uptime check の
 `check_passed` に metric-absence を使はないよう案內してゐる。監視停止を見逃さない
