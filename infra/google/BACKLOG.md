@@ -63,10 +63,10 @@
 - [x] コンテナ內 p95 と外形監視遲延の dashboard を OpenTofu で定義し、
       本番に適用。Cloud Monitoring の畫面と時系列の値を確認。
 - [x] Cloud Run の service-wide p95 遲延 alert は現時點では設定しないと判斷。
-      直近30日間の5分集約 series は 5,821/8,640 窗あり、各窓の p95 最大値の95 percentileは
-      32.8秒。metric の route label は空で、直近7日間の10秒以上の2xx request log 30件は
-      すべて `/mcp`、約31秒だった。REST・GraphQL・MCP の外形監視 p95 は 0.55〜0.70秒だが、
-      直近30日の記錄窓は 3,715〜3,911/8,640。long-running MCP request を含む集約値から
+      直近30日閒の5分集約 series は 5,821/8,640 窗あり、各窗の p95 最大値の95 percentileは
+      32.8秒。metric の route label は空で、直近7日閒の10秒以上の2xx request log 30件は
+      すべて `/mcp`、約31秒だった。REST・GraphQL・MCP の外形監視 p95 は 0.55〜0.70秒だが、
+      直近30日の記錄窗は 3,715〜3,911/8,640。long-running MCP request を含む集約値から
       一般 request の妥當な閾値は決められない。path別の遲延指標と latency objective を
       定めた後に再檢討する。
 
@@ -78,15 +78,15 @@
 
 - [x] 本番 Route 53 レコードの IaC 管理先と、安全な管理引き繼ぎ手順を決める。
       Route 53 を authoritative DNS として維持し、active record は舊 CDK app stack から分離した
-      専用 OpenTofu stack `infra/aws/dns` で管理する方針を決定。import 前の inventory、CDK retain・
+      專用 OpenTofu stack `infra/aws/dns` で管理する方針を決定。import 前の inventory、CDK retain・
       detach、OpenTofu import/no-op plan、DNS/TXT 確認の順序を[手順書](../aws/DNS-HANDOFF.md)に記錄。
-      live zone/state backend の準備と引き継ぎ作業は、舊 CDK DNS 定義の安全な整理項目で實行する。
+      live zone/state backend の準備と引き繼ぎ作業は、舊 CDK DNS 定義の安全な整理項目で實行する。
 - [ ] 舊 AWS CDK の CloudFront 向け DNS 定義を安全に整理する。
       CDK deploy や stack 削除で本番 DNS を消去・上書きしないことを確認する。
       2026-12-28 に source を確認し、CDK が本番 hostname の A/AAAA を CloudFront alias として
       定義し、README に一般的な `cdk deploy` 手順があった。record resource に
       `RemovalPolicy.RETAIN` を追加し、README は適用・現狀確認まで deploy/destroy を
-      禁止する説明に更新。AWS CLI は credentials がなく、Route 53・CloudFormation の實態、
+      禁止する說明に更新。AWS CLI は credentials がなく、Route 53・CloudFormation の實態、
       change set、Retention policy の適用は未確認。safe detach と DNS IaC の引き繼ぎは未完了。
 - [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
@@ -108,12 +108,12 @@
       `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。2026-12-28 の IAM 讀み取りでは、
       effective access と principal の必要性を讀み取りで調査したが、identity-level の詳細は
       公開 repository に記錄しない。project-role を通じた bucket access も含めて用途の確認が殘る。
-      権限は變更してゐない。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
+      權限は變更してゐない。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
       2026-12-28 に resource-level IAM と workflow の操作を照合した。現行權限の必要性を
-      service・repository・project ごとに確認して最小化できるか判断する作業が殘る。
-      identity-level の割當詳細は公開 repository に記錄せず、権限も變更してゐない。
+      service・repository・project ごとに確認して最小化できるか判斷する作業が殘る。
+      identity-level の割當詳細は公開 repository に記錄せず、權限も變更してゐない。
 
 ## 費用・濫用對策
 
@@ -124,11 +124,16 @@
       豫算超過通知の實際の受信は未檢證。豫算アラートは請求の上限ではない。
 - [ ] Cloud Run のリクエスト數・エラー・資源使用と Hosting の配信量を觀察する。
       2026-12-28 に Monitoring API で Cloud Run request / CPU / memory と Firebase Hosting egress 指標、
-      直近データを確認。dashboard は未作成。現在の CLI 認証は Monitoring を讀めるが既存 IaC state の
-      読み取りで 403 となったため、state を認可された operator の下で plan/apply する必要がある。
-      state を迂回して dashboard を直接作成すると IaC drift になるため作成してゐない。
-- [ ] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
-      最大インスタンス數はレート制限や請求の上限ではない。
+      直近データを確認。dashboard は未作成。現在の CLI 認証は Monitoring を讀めるが旣存 IaC state の
+      讀み取りで 403 となったため、state を認可された operator の下で plan/apply する必要がある。
+      state を迂廻して dashboard を直接作成すると IaC drift になるため作成してゐない。
+- [x] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
+      公開 API は認證なしのまま維持し、Cloud Run の最大2 instance・concurrency 20 を容量制禦として
+      使ふが、rate limit / 課金上限とはみなさない。instance-local limiter は全 ingress で一貫せず、
+      認証は外部 MCP client を含む公開利用を壞すため現時點では追加しない。5xx alert・合成監視と
+      請求/配信量の確認を繼續し、shared limiter または全 ingress を覆ふ edge 制御は急增・濫用時に
+      再評價する。2026-12-28 の公開 endpoint と Monitoring 指標の讀み取り結果・制約を
+      [濫用對策の決定記錄](ABUSE-CONTROLS.md)に記錄。認證・rate limit・ingress は變更してゐない。
 - [ ] Google Cloud と殘存 AWS の實費を、移行前の月額 3,000 圓强と比較する。
 
 ## 切り戾し・AWS 資源の整理
@@ -143,13 +148,13 @@
 
 ## 後囘し
 
-- [x] MCP widget を廢止。widget resource/tool metadata と専用 UI package・Storybook 生成物、build・同梱、
+- [x] MCP widget を廢止。widget resource/tool metadata と專用 UI package・Storybook 生成物、build・同梱、
       ドキュメントを削除。`resources/list` が method not found となる test に更新し、
       MCP server は website URL と標準 tools を維持する。`dist/widget` は build・container・
-      Lambda bundle に含めない。既存 build artifact の誤配信を防ぐ Hosting/CDK の ignore は殘す。
+      Lambda bundle に含めない。旣存 build artifact の誤配信を防ぐ Hosting/CDK の ignore は殘す。
       widget 實機檢證は行はない方針のとほり未實施。
-- [x] GA script が讀み込まれてゐない可能性を調査。`main.tsx` は起動時に `setupGoogleAnalytics()` を呼び、build 時の measurement ID があれば `gtag.js` を非同期で挿入する。2026-12-28 の production HTML は HTTP 200、配信 JS に measurement ID があり、實際の CSP も `www.googletagmanager.com` を許可するため、build 設定の缺落や CSP による阻止は認められない。browser での script request と GA 受信は直接確認してゐない。
-      browser trace も `main.tsx` から初期化され、deploy workflow は任意の Mackerel client token を build に渡す。全 trace 送信は量が少ないとの判斷（commit `5a0bdd3`）が既にある。要否は「GA と browser trace を任意設定のまま維持」とし、無效化・削除しない。Mackerel token の本番設定と trace 受信は確認してゐない。
+- [x] GA script が讀み込まれてゐない可能性を調査。`main.tsx` は起動時に `setupGoogleAnalytics()` を呼び、build 時の measurement ID があれば `gtag.js` を非同期で插入する。2026-12-28 の production HTML は HTTP 200、配信 JS に measurement ID があり、實際の CSP も `www.googletagmanager.com` を許可するため、build 設定の缺落や CSP による沮止は認められない。browser での script request と GA 受信は直接確認してゐない。
+      browser trace も `main.tsx` から初期化され、deploy workflow は任意の Mackerel client token を build に渡す。全 trace 送信は量が少ないとの判斷（commit `5a0bdd3`）が旣にある。要否は「GA と browser trace を任意設定のまま維持」とし、無效化・削除しない。Mackerel token の本番設定と trace 受信は確認してゐない。
 - [ ] browser で `gtag.js` request と GA `page_view` の受信を確認する。Mackerel client token の本番設定と browser trace の受信も確認する。
 - [x] production の CORS、OPTIONS、エラー應答、CSP を確認。`/graphql` の preflight は `204`
       で `POST`・`OPTIONS`、`Content-Type`、任意 origin を許可する。`/mcp` も `204` で必要な
