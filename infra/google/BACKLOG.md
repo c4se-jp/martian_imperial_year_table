@@ -131,7 +131,7 @@
       resource labels と直近 data を再確認。5xx 以外の request / CPU / memory / Hosting 送信量は
       2026-12-28 14:55 UTC まで data があり、5xx series は直近 7 時閒に point がなかった。
       `infra/google/resource-usage.tf` に 5 分集約の request・5xx、CPU・memory p95、Hosting 送信量 dashboard を定義。
-      既存 IaC state の讀み取りで 403 となるため、認可された operator による plan/apply と表示確認が殘る。
+      旣存 IaC state の讀み取りで 403 となるため、認可された operator による plan/apply と表示確認が殘る。
       state を使わずに dashboard を直接作成すると IaC drift になるため、直接作成はしてゐない。
 - [x] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
       公開 API は認證なしのまま維持し、Cloud Run の最大2 instance・concurrency 20 を容量制禦として
@@ -146,11 +146,11 @@
 
 - [x] 稼働中・切り戾し用の image digest の保持方針を決め、必要な `keep-` タグを付ける。
       Artifact Registry の keep policy と tag 移動の影響を確認。2026-12-28 に稼働中 revision 30 と
-      直前の ready revision 29 に stable tag `keep-prod-current` / `keep-prod-rollback` を付け、digest と
+      直前の ready revision 29 に stable tag `keep-prod-current` / `keep-prod-rollback` を附け、digest と
       Cloud Run traffic 不變を再確認。main deploy workflow は全 smoke check 後に tag を更新し、
       再實行時は檢查濟み current を rollback 元として維持する。tag 更新と digest 再確認に失敗した場合の
-      修復案内も追加。CI の確認は PR #717 に記錄。
-      詳細は[image retention 記録](IMAGE-RETENTION.md)を参照。
+      修復案內も追加。CI の確認は PR #717 に記錄。
+      詳細は[image retention 記錄](IMAGE-RETENTION.md)を參照。
 - [ ] Cloud Run と Firebase Hosting をそれぞれ以前の版本に戾す手順を檢證する。
 - [ ] AWS を切り戾し先として保持する期限を決める。
 - [ ] CloudFront、API Gateway、Lambda、S3、Secrets Manager、Synthetics Canary 等の
