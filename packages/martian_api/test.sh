@@ -35,15 +35,7 @@ JSON=$(cat <<JSON
   "method": "initialize",
   "params": {
     "protocolVersion": "2025-06-18",
-    "capabilities": {
-      "extensions": {
-        "io.modelcontextprotocol/ui": {
-          "mimeTypes": [
-            "text/html;profile=mcp-app"
-          ]
-        }
-      }
-    },
+    "capabilities": {},
     "clientInfo": {
       "name": "martian_api_test",
       "version": "1.0.0"
