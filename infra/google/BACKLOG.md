@@ -127,5 +127,6 @@
       MCP server は website URL と標準 tools を維持する。`dist/widget` は build・container・
       Lambda bundle に含めない。既存 build artifact の誤配信を防ぐ Hosting/CDK の ignore は殘す。
       widget 實機檢證は行はない方針のとほり未實施。
-- [ ] GA script が讀み込まれてゐない可能性を調査し、GA と browser trace の要否を決める。
+- [x] GA script が讀み込まれてゐない可能性を調査。`main.tsx` は起動時に `setupGoogleAnalytics()` を呼び、build 時の measurement ID があれば `gtag.js` を非同期で挿入する。2026-12-28 の production HTML は HTTP 200、配信 JS に measurement ID があり、實際の CSP も `www.googletagmanager.com` を許可するため、build 設定の缺落や CSP による阻止は認められない。browser での script request と GA 受信は直接確認してゐない。
+      browser trace も `main.tsx` から初期化され、deploy workflow は任意の Mackerel client token を build に渡す。全 trace 送信は量が少ないとの判斷（commit `5a0bdd3`）が既にある。要否は「GA と browser trace を任意設定のまま維持」とし、無效化・削除しない。Mackerel token の本番設定と trace 受信は確認してゐない。
 - [ ] CORS、OPTIONS、エラー應答、CSP を確認する。
