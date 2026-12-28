@@ -172,6 +172,13 @@ revision、uptime check を確認してください。
 データなしは高速・正常を意味しません。遲延の通知閾値はまだ設定していません。
 可用性 SLO は下節のとほり本番に設定濟みです。
 
+現行の Cloud Run `request_latencies` には `route` label が入ってゐません。直近30日の
+5分集約では各窓の p95 最大値が高く、直近7日の10秒以上の2xx request log は30件すべて
+`/mcp` で約31秒でした。`/mcp` は Streamable HTTP を使ふため、長い接續が service-wide p95 を
+押し上げる可能性があります。REST・GraphQL・MCP の固定入力による外形監視の p95 は
+0.55〜0.70秒でしたが、各checkの記錄窓は直近30日の期待値の43〜45%です。現状はservice-wide
+遲延alertを設定せず、route別指標と利用者向け latency objective を定めてから閾値を檢討します。
+
 ### UI・REST 可用性 SLO
 
 SLO 集約器は `Dockerfile.slo` から作る專用イメージで、Cloud Run Job として
