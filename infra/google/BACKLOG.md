@@ -89,7 +89,9 @@
       禁止する說明に更新。AWS CLI は credentials がなく、Route 53・CloudFormation の實態、
       change set、Retention policy の適用は未確認。safe detach と DNS IaC の引き繼ぎは未完了。
 - [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
-- [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
+- [x] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
+      stack ごとの責務、DNS の所有分界、API 有效化、WIF/IAM の移行條件を
+      [決定記錄](IAC-SCOPE.md)に記錄。實際の resource・DNS・IAM・state は變更してゐない。
 - [x] state bucketのlifecycle保持ルールを專用OpenTofu stackに定義し、`prevent_destroy`を設定。PR CIのfmt/init/validate成功を確認。
 - [x] 本番 state bucket の lifecycle 保持設定と專用 stack state の一致を確認する。
       2026-12-28 に versioning 有效・7 日 soft delete・noncurrent 化後 90 日かつ
