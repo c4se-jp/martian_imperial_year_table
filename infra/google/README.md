@@ -18,6 +18,7 @@ Firebase Hosting から Cloud Run の `martian-api` へ `/api/**`、`/graphql`�
 `/mcp` を轉送します。殘りは SPA です。Cloud Run の URL は公開されるため、
 Firebase Hosting を通らないアクセスも可能です。舊 AWS 環境の API Gateway の
 流量制限と同等の制限はありません。最大インスタンス數は課金上限ではありません。
+認証なし API の濫用對策と現時點の判断は[記録](ABUSE-CONTROLS.md)を参照してください。
 
 リポジトリ直下の `firebase.json` のリージョンは `asia-northeast1` に固定されてゐます。
 OpenTofu の `region` を變更する場合は同時に變更してください。

@@ -127,8 +127,13 @@
       直近データを確認。dashboard は未作成。現在の CLI 認証は Monitoring を讀めるが既存 IaC state の
       読み取りで 403 となったため、state を認可された operator の下で plan/apply する必要がある。
       state を迂回して dashboard を直接作成すると IaC drift になるため作成してゐない。
-- [ ] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
-      最大インスタンス數はレート制限や請求の上限ではない。
+- [x] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
+      公開 API は認証なしのまま維持し、Cloud Run の最大2 instance・concurrency 20 を容量制御として
+      使ふが、rate limit / 課金上限とはみなさない。instance-local limiter は全 ingress で一貫せず、
+      認証は外部 MCP client を含む公開利用を壞すため現時點では追加しない。5xx alert・合成監視と
+      請求/配信量の確認を継續し、shared limiter または全 ingress を覆ふ edge 制御は急増・濫用時に
+      再評価する。2026-12-28 の公開 endpoint と Monitoring 指標の讀み取り結果・制約を
+      [濫用對策の決定記録](ABUSE-CONTROLS.md)に記錄。認証・rate limit・ingress は變更してゐない。
 - [ ] Google Cloud と殘存 AWS の實費を、移行前の月額 3,000 圓强と比較する。
 
 ## 切り戾し・AWS 資源の整理
