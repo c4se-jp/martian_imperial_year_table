@@ -6,8 +6,8 @@ stack自身のstateを保持對象にしないため、backendには別のprefix
 變數ファイルには`project_id`、`bucket_name`、`state_object_prefix`、
 `backend_state_prefix`、`noncurrent_age_days`、`minimum_newer_versions`、
 `soft_delete_retention_seconds`を設定します。`terraform.tfvars.example`を雛形として使い、
-實値を入れた`infra/google/state-bucket/terraform.tfvars`を作成してください。このfileは
-`.gitignore`で追跡対象外です。非公開の別pathに置く場合は、`STATE_BUCKET_VAR_FILE`で指定します。
+實値を入れた`infra/google/state-bucket/terraform.tfvars`を作成してください。このfileは
+`.gitignore`で追跡對象外です。非公開の別pathに置く場合は、`STATE_BUCKET_VAR_FILE`で指定します。
 backend prefixとstate object prefixは互いに前方一致しない値にします。重なりがあればstackの
 planが拒否されます。
 
@@ -23,11 +23,11 @@ lifecycle ruleは現行世代を保持し、古い世代に非同期で適用さ
 
 本番deploy workflowからこのstackを實行しないでください。Google Cloudの認證を設定した
 信賴できる運用環境で、`STATE_BUCKET_NAME`と`STATE_BUCKET_BACKEND_PREFIX`に非公開の値を
-設定してください。雛形から作成した`terraform.tfvars`の代はりに別pathの變數fileを使ふ場合は、
-`STATE_BUCKET_VAR_FILE`にその絶對pathを設定します。以下はrepository rootから、同じshell
+設定してください。雛形から作成した`terraform.tfvars`の代はりに別pathの變數fileを使ふ場合は、
+`STATE_BUCKET_VAR_FILE`にその絕對pathを設定します。以下はrepository rootから、同じshell
 sessionで實行します。
 
-まず、初回だけ旣存bucketをimportし、planを作成して内容を確認します。既にこのstackへ
+まず、初囘だけ旣存bucketをimportし、planを作成して內容を確認します。旣にこのstackへ
 import濟みの場合はimport commandを飛ばしてください。
 
 ```sh
@@ -61,7 +61,7 @@ tofu plan -input=false \
 tofu show "$STATE_BUCKET_PLAN"
 ```
 
-planには秘密値が含まれる可能性があるため、運用環境内で確認し、出力を公開しないでください。
+planには祕密値が含まれる可能性があるため、運用環境內で確認し、出力を公開しないでください。
 許容できるplanは旣存bucketにlifecycle ruleを追加する變更だけです。bucketの置換・削除、
 location、storage class、access、versioning、soft deleteの設定變更が含まれる場合は停止します。
 plan全體を確認し、明示的な承認を得た後、同じshell sessionで保存濟みplanをapplyします。
