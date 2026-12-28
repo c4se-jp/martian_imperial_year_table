@@ -91,6 +91,22 @@ jobs:
         with:
           project_id: c4se-197915
 
+      - name: 現行 revision の image digest を保存する
+        id: previous
+        run: |
+          set -eu
+          gcloud run services describe martian-api --project="$PROJECT_ID" --region="$REGION" \
+            --format=json > "$RUNNER_TEMP/service-before.json"
+          revision="$(jq -er '
+            [.status.traffic[] | select(.percent > 0)] |
+            if length == 1 and .[0].percent == 100 then .[0].revisionName
+            else error("稼働中 revision が1つの100% trafficではありません") end
+          ' "$RUNNER_TEMP/service-before.json")"
+          image="$(gcloud run revisions describe "$revision" --project="$PROJECT_ID" --region="$REGION" \
+            --format='value(spec.containers[0].image)')"
+          case "$image" in *@sha256:*) ;; *) echo "::error::稼働中 image digest を取得できません"; exit 1 ;; esac
+          echo "ref=$image" >> "$GITHUB_OUTPUT"
+
       - name: imageを公開する
         id: image
         run: |
@@ -142,6 +158,26 @@ jobs:
           jq -e --arg revision "$revision" \
             '[.status.traffic[] | select(.percent > 0)] | length == 1 and .[0].percent == 100 and .[0].revisionName == $revision' \
             "$RUNNER_TEMP/service.json" > /dev/null
+
+      - name: 現行と切り戻し用 image digest を保持する
+        env:
+          CURRENT_IMAGE: ${{ steps.image.outputs.ref }}
+          PREVIOUS_IMAGE: ${{ steps.previous.outputs.ref }}
+        run: |
+          set -eu
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/martian-api/api"
+          gcloud artifacts docker tags add "$PREVIOUS_IMAGE" "${image}:keep-prod-rollback" \
+            --project="$PROJECT_ID" --quiet
+          gcloud artifacts docker tags add "$CURRENT_IMAGE" "${image}:keep-prod-current" \
+            --project="$PROJECT_ID" --quiet
+          expected_current="${CURRENT_IMAGE##*@}"
+          expected_previous="${PREVIOUS_IMAGE##*@}"
+          actual_current="$(gcloud artifacts docker images describe "${image}:keep-prod-current" \
+            --project="$PROJECT_ID" --format='value(image_summary.digest)')"
+          actual_previous="$(gcloud artifacts docker images describe "${image}:keep-prod-rollback" \
+            --project="$PROJECT_ID" --format='value(image_summary.digest)')"
+          test "$actual_current" = "$expected_current"
+          test "$actual_previous" = "$expected_previous"
 
       - name: Firebase Hostingをデプロイする
         run: |

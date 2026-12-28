@@ -138,8 +138,11 @@
 
 ## 切り戾し・AWS 資源の整理
 
-- [ ] 稼働中・切り戾し用の image digest の保持方針を決め、必要な `keep-` タグを付ける。
-      タグ移動の影響と cleanup policy を確認する。
+- [x] 稼働中・切り戾し用の image digest の保持方針を決め、必要な `keep-` タグを付ける。
+      Artifact Registry の keep policy と tag 移動の影響を確認。2026-12-28 に稼働中 revision 30 と
+      直前の ready revision 29 に stable tag `keep-prod-current` / `keep-prod-rollback` を付け、digest と
+      Cloud Run traffic 不變を再確認。今後の main deploy でも同じ tag を移動・確認する処理を workflow に追加。
+      詳細は[image retention 記録](IMAGE-RETENTION.md)を参照。
 - [ ] Cloud Run と Firebase Hosting をそれぞれ以前の版本に戾す手順を檢證する。
 - [ ] AWS を切り戾し先として保持する期限を決める。
 - [ ] CloudFront、API Gateway、Lambda、S3、Secrets Manager、Synthetics Canary 等の
