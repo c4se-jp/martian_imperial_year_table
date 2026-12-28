@@ -15,7 +15,6 @@ export type McpToolDoc = {
   readOnlyHint: boolean;
   inputSchema: McpFieldDoc[];
   meta: {
-    resourceUri?: string;
     invoking?: string;
     invoked?: string;
   };
@@ -28,20 +27,6 @@ export type McpToolDoc = {
   };
 };
 
-export type McpResourceDoc = {
-  id: string;
-  uri: string;
-  title: string;
-  description: string;
-  mimeType: string;
-  meta: {
-    widgetDescription?: string;
-    widgetPrefersBorder?: boolean;
-    connectDomains?: string[];
-    resourceDomains?: string[];
-  };
-};
-
 export type McpDoc = {
   sourcePath: string;
   server: {
@@ -49,7 +34,7 @@ export type McpDoc = {
     version: string;
     title: string;
     description: string;
+    websiteUrl?: string;
   };
-  resources: McpResourceDoc[];
   tools: McpToolDoc[];
 };

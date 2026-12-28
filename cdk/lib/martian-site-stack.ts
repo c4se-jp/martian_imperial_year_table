@@ -76,9 +76,6 @@ export class MartianSiteStack extends Stack {
     const apiLambda = new lambdaNodejs.NodejsFunction(this, "ApiLambda", {
       bundling: {
         commandHooks: {
-          afterBundling(inputDir: string, outputDir: string): string[] {
-            return [`mkdir -p "${outputDir}/widget"`, `cp -R "${inputDir}/dist/widget/." "${outputDir}/widget/"`];
-          },
           beforeBundling(inputDir: string): string[] {
             return [`npm --prefix "${inputDir}" run -w imperial_calendar build`];
           },

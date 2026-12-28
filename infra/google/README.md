@@ -117,7 +117,7 @@ Cloud Monitoring には本番ドメインの UI と REST API を 5 分ごとに�
 uptime check とメール通知が設定されています。通知先へのメール到達は一時的な
 uptime check・policy で確認しましたが、既存の UI・REST 各 policy 自體の障礙・復舊通知は
 直接檢證してゐません。5 分閒、2 地點以上の checker が失敗した場合に通知する設定です。
-これは可用性 SLO やブラウザー操作・MCP widget の合成監視とは異なります。
+これは可用性 SLO やブラウザー操作の合成監視とは異なります。
 
 REST・GraphQL・MCP の既知の變換結果を手動で確認するには、リポジトリの
 ルートで次を實行します（Node.js が必要です）。

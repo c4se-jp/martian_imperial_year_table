@@ -102,7 +102,10 @@
 
 ## 後囘し
 
-- [ ] MCP widget を廢止する。resource・tool metadata、build・同梱、
-      ドキュメント、テストをまとめて整理する。廢止まで widget 實機檢證は行はない方針。
+- [x] MCP widget を廢止。widget resource/tool metadata と専用 UI package、build・同梱、
+      ドキュメントを削除。`resources/list` が空になることを確認する test に更新し、
+      MCP server は website URL と標準 tools を維持する。`dist/widget` は build・container・
+      Lambda bundle に含めない。既存 build artifact の誤配信を防ぐ Hosting/CDK の ignore は殘す。
+      widget 實機檢證は行はない方針のとほり未實施。
 - [ ] GA script が讀み込まれてゐない可能性を調査し、GA と browser trace の要否を決める。
 - [ ] CORS、OPTIONS、エラー應答、CSP を確認する。

@@ -1,10 +1,6 @@
 import { StreamableHTTPTransport } from "@hono/mcp";
-import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Hono } from "hono";
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import mcpManifest from "./mcp-manifest.json" with { type: "json" };
 import {
@@ -32,24 +28,8 @@ type ManifestTool = {
   readOnlyHint?: boolean;
   inputSchema: Record<string, ManifestField>;
   meta?: {
-    resourceUri?: string;
     invoking?: string;
     invoked?: string;
-  };
-};
-
-type ManifestResource = {
-  id: string;
-  uri: string;
-  title: string;
-  description: string;
-  mimeType?: string;
-  meta: {
-    widgetDescription: string;
-    widgetPrefersBorder: boolean;
-    connectDomains: string[];
-    resourceDomains: string[];
-    domain?: string;
   };
 };
 
@@ -59,13 +39,6 @@ type ToolResult = {
   request: Record<string, unknown>;
   response?: Record<string, unknown>;
 };
-
-type WidgetAsset = {
-  distHtmlPathCandidates: string[];
-  sourceHtmlPathCandidates: string[];
-};
-
-const moduleDirPath = typeof __dirname === "string" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 
 const imperialDateTimeBodySchema = {
   year: z.number(),
@@ -106,39 +79,6 @@ function buildOutputSchema(mode: ToolMode) {
     error: z.string().optional(),
   };
 }
-
-function buildCandidatePaths(relativePath: string): string[] {
-  return Array.from(
-    new Set([
-      path.resolve(process.cwd(), relativePath),
-      path.resolve(process.cwd(), "..", relativePath),
-      path.resolve(process.cwd(), "../..", relativePath),
-      path.resolve(process.cwd(), "packages/martian_api", relativePath),
-    ]),
-  );
-}
-
-function buildSourceHtmlPathCandidates(...relativePaths: string[]): string[] {
-  return Array.from(new Set(relativePaths.flatMap((relativePath) => buildCandidatePaths(relativePath))));
-}
-
-function resolveExistingPath(candidates: string[]): string | undefined {
-  return candidates.find((candidate) => existsSync(candidate));
-}
-
-const widgetAssets: Record<string, WidgetAsset> = {
-  "ui://widget/current-imperial-datetime.html": {
-    distHtmlPathCandidates: Array.from(
-      new Set([
-        path.resolve(moduleDirPath, "widget/current-imperial-datetime-widget.html"),
-        ...buildCandidatePaths("dist/widget/current-imperial-datetime-widget.html"),
-      ]),
-    ),
-    sourceHtmlPathCandidates: buildSourceHtmlPathCandidates(
-      "packages/martian_widget_ui/src/widget/current-imperial-datetime-widget.html",
-    ),
-  },
-};
 
 function errorResult(message: string, mode: ToolMode, request: Record<string, unknown>) {
   const structuredContent: ToolResult = {
@@ -185,7 +125,6 @@ function buildInputSchema(shape: ManifestTool["inputSchema"]) {
 
 function buildToolMeta(tool: ManifestTool) {
   return {
-    ...(tool.meta?.resourceUri ? { ui: { resourceUri: tool.meta.resourceUri } } : {}),
     ...(tool.meta?.invoked ? { "openai/toolInvocation/invoked": tool.meta.invoked } : {}),
     ...(tool.meta?.invoking ? { "openai/toolInvocation/invoking": tool.meta.invoking } : {}),
   };
@@ -265,75 +204,16 @@ async function handleToolCall(
 }
 
 function createMcpServer(): McpServer {
-  const primaryResource = mcpManifest.resources[0] as ManifestResource | undefined;
   const server = new McpServer({
     name: mcpManifest.server.name,
     title: mcpManifest.server.title,
     description: mcpManifest.server.description,
     version: mcpManifest.server.version,
-    websiteUrl: primaryResource?.meta.resourceDomains[0],
+    websiteUrl: mcpManifest.server.websiteUrl,
   });
-  for (const widgetResource of mcpManifest.resources as unknown as ManifestResource[]) {
-    const asset = widgetAssets[widgetResource.uri];
-    registerAppResource(
-      server,
-      widgetResource.title,
-      widgetResource.uri,
-      {
-        _meta: {
-          ui: {
-            csp: {
-              connectDomains: widgetResource.meta.connectDomains,
-              resourceDomains: widgetResource.meta.resourceDomains,
-            },
-            domain: widgetResource.meta.domain,
-            prefersBorder: widgetResource.meta.widgetPrefersBorder,
-          },
-        },
-      },
-      () => {
-        let widgetHtml = "";
-        const distHtmlPath = resolveExistingPath(asset.distHtmlPathCandidates);
-        const sourceHtmlPath = resolveExistingPath(asset.sourceHtmlPathCandidates);
-
-        try {
-          if (distHtmlPath === undefined) {
-            throw new Error("dist widget html not found");
-          }
-          widgetHtml = readFileSync(distHtmlPath, "utf8");
-        } catch {
-          if (sourceHtmlPath === undefined) {
-            throw new Error(`widget html not found for ${widgetResource.uri}`);
-          }
-          widgetHtml = readFileSync(sourceHtmlPath, "utf8");
-        }
-
-        return {
-          contents: [
-            {
-              mimeType: RESOURCE_MIME_TYPE,
-              text: widgetHtml,
-              uri: widgetResource.uri,
-              _meta: {
-                ui: {
-                  csp: {
-                    connectDomains: widgetResource.meta.connectDomains,
-                    resourceDomains: widgetResource.meta.resourceDomains,
-                  },
-                  domain: widgetResource.meta.domain,
-                  prefersBorder: widgetResource.meta.widgetPrefersBorder,
-                },
-              },
-            },
-          ],
-        };
-      },
-    );
-  }
 
   for (const tool of mcpManifest.tools as unknown as ManifestTool[]) {
-    registerAppTool(
-      server,
+    server.registerTool(
       tool.name,
       {
         title: tool.title,

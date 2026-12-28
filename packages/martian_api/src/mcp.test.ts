@@ -67,9 +67,7 @@ describe("/mcp", () => {
     expect(getCurrentImperialDateTimeTool?.inputSchema?.properties?.timezone?.description).toBe(
       "Timezone offset from UTC in ±HH:MM format (example: +09:00)",
     );
-    expect(getCurrentImperialDateTimeTool?._meta?.ui).toEqual({
-      resourceUri: "ui://widget/current-imperial-datetime.html",
-    });
+    expect(getCurrentImperialDateTimeTool?._meta?.ui).toBeUndefined();
     expect(getCurrentImperialDateTimeTool?._meta?.["openai/outputTemplate"]).toBeUndefined();
   });
 
@@ -133,14 +131,12 @@ describe("/mcp", () => {
     expect(result.content[0]?.text).toContain("Timezone must be in format");
   });
 
-  test("resources/read で現在時刻 widget resource を返す", async () => {
+  test("resources/list で widget resource を公開しない", async () => {
     const response = await postMcp({
       jsonrpc: "2.0",
       id: 5,
-      method: "resources/read",
-      params: {
-        uri: "ui://widget/current-imperial-datetime.html",
-      },
+      method: "resources/list",
+      params: {},
     });
     expect(response.status).toBe(200);
 
@@ -148,20 +144,8 @@ describe("/mcp", () => {
     expect(jsonrpc.error).toBeUndefined();
     expect(jsonrpc.id).toBe(5);
 
-    const result = jsonrpc.result as {
-      contents: Array<{
-        uri: string;
-        mimeType?: string;
-        text?: string;
-        _meta?: { ui?: { prefersBorder?: boolean } };
-      }>;
-    };
-    expect(result.contents[0]?.uri).toBe("ui://widget/current-imperial-datetime.html");
-    expect(result.contents[0]?.mimeType).toBe("text/html;profile=mcp-app");
-    expect(result.contents[0]?._meta?.ui?.prefersBorder).toBe(true);
-    expect(result.contents[0]?.text).toContain("現在の帝國火星曆日時");
-    expect(result.contents).toHaveLength(1);
-    expect(result.contents[0]?.text).toMatch(/(?:<script type="module">|current-imperial-datetime-entry\.tsx)/u);
+    const result = jsonrpc.result as { resources: unknown[] };
+    expect(result.resources).toEqual([]);
   });
 
   test("Accept が application/json のみでも接續できる", async () => {

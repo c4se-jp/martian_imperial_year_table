@@ -67,22 +67,6 @@ curl -sS \
   "${MCP_URL}"
 echo
 
-echo "=== MCP: resources/list ==="
-curl -sS \
-  -H 'Accept: application/json, text/event-stream' \
-  -H 'Content-Type: application/json' \
-  --data '{"jsonrpc":"2.0","id":3,"method":"resources/list","params":{}}' \
-  "${MCP_URL}"
-echo
-
-echo "=== MCP: resources/read ==="
-curl -sS \
-  -H 'Accept: application/json, text/event-stream' \
-  -H 'Content-Type: application/json' \
-  --data '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"ui://widget/current-imperial-datetime.html"}}' \
-  "${MCP_URL}"
-echo
-
 echo "=== MCP: tools/call convert_imperial_to_gregorian_datetime ==="
 curl -sS \
   -H 'Content-Type: application/json' \

@@ -10,9 +10,7 @@
 - AWS CLI 設定濟み (`aws configure`)
 - `cdk bootstrap` 濟み (對象アカウント/リージョン)
 - CloudFront 用 ACM 証明書を `us-east-1` で事前に作成しておく
-- 事前に `npm run build` でリポジトリ直下の `dist/` と `dist/widget/` を生成しておく
-- `martian_api` の Lambda bundle は `dist/widget/` を同梱する
-- `dist/widget/` は S3/CloudFront へはアップロードしない
+- 事前に `npm run build` でリポジトリ直下の `dist/` を生成しておく
 
 ## 使ひ方
 
@@ -28,7 +26,7 @@ CloudFront の全 behavior に HSTS (`max-age=31536000`)、`nosniff`、`Referrer
 
 CSP は `Content-Security-Policy` で強制します。報吿先は設定してゐないため、ブラウザーの開發者ツールで違反を確認してください。GA は廣吿機能なし、Mackerel は browser trace の送信先を想定します。インラインスタイルは現在許可しますが、インラインスクリプトや `unsafe-eval` は許可しません。
 
-CSP 變更後は、GA と Mackerel の環境變數を設定した build を含めて、全畫面、主な操作、ダウンロード、直接 URL、テーマ復元、GA と Mackerel の通信をブラウザーで確認します。API と MCP の CORS・エラー・OPTIONS、および MCP 對應ホストでの widget も確認します。問題時は同じ値を `Content-Security-Policy-Report-Only` に戾す變更を deploy し、違反を調査してください。HSTS はブラウザーに保存され、deploy の差し戾しでは卽時に解除されません。
+CSP 變更後は、GA と Mackerel の環境變數を設定した build を含めて、全畫面、主な操作、ダウンロード、直接 URL、テーマ復元、GA と Mackerel の通信をブラウザーで確認します。API と MCP の CORS・エラー・OPTIONS も確認します。問題時は同じ値を `Content-Security-Policy-Report-Only` に戾す變更を deploy し、違反を調査してください。HSTS はブラウザーに保存され、deploy の差し戾しでは卽時に解除されません。
 
 CDK の設定檢證は、リポジトリ直下で `npm run build` した後、このディレクトリで `npm test` を實行します。
 

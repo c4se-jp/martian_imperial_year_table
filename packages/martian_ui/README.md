@@ -46,5 +46,3 @@ Web frontend (`src/main.tsx`) では `VITE_GA_MEASUREMENT_ID` が build 時に�
   - GA4 の measurement ID。例: `G-XXXXXXXXXX`
 
 SPA なので `send_page_view: false` とし、初囘表示と route 遷移ごとに `page_view` event を手動送信します。
-
-MCP application 向け widget UI は packages/martian_widget_ui に分離されてゐます。

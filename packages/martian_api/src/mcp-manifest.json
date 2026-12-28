@@ -3,23 +3,10 @@
     "name": "martian_api",
     "version": "0.1.0",
     "title": "帝國火星曆 MCP Server",
-    "description": "帝國火星曆とグレゴリオ曆の日時變換、および現在の帝國火星曆日時取得を提供する MCP server です。"
+    "description": "帝國火星曆とグレゴリオ曆の日時變換、および現在の帝國火星曆日時取得を提供する MCP server です。",
+    "websiteUrl": "https://martian-imperial-year-table.c4se.jp"
   },
-  "resources": [
-    {
-      "id": "martian_current_imperial_datetime_widget",
-      "uri": "ui://widget/current-imperial-datetime.html",
-      "title": "現在の帝國火星曆日時 Widget",
-      "description": "現在の帝國火星曆日時を表示する widget UI",
-      "mimeType": "text/html;profile=mcp-app",
-      "meta": {
-        "widgetDescription": "現在の帝國火星曆日時を表示できます。",
-        "widgetPrefersBorder": true,
-        "connectDomains": ["https://martian-imperial-year-table.c4se.jp"],
-        "resourceDomains": ["https://martian-imperial-year-table.c4se.jp"]
-      }
-    }
-  ],
+  "resources": [],
   "tools": [
     {
       "name": "convert_gregorian_to_imperial_datetime",
@@ -90,7 +77,6 @@
         }
       },
       "meta": {
-        "resourceUri": "ui://widget/current-imperial-datetime.html",
         "invoking": "取得中です",
         "invoked": "取得が完了しました"
       },
