@@ -141,7 +141,9 @@
 - [x] 稼働中・切り戾し用の image digest の保持方針を決め、必要な `keep-` タグを付ける。
       Artifact Registry の keep policy と tag 移動の影響を確認。2026-12-28 に稼働中 revision 30 と
       直前の ready revision 29 に stable tag `keep-prod-current` / `keep-prod-rollback` を付け、digest と
-      Cloud Run traffic 不變を再確認。今後の main deploy でも同じ tag を移動・確認する処理を workflow に追加。
+      Cloud Run traffic 不變を再確認。main deploy workflow は全 smoke check 後に tag を更新し、
+      再實行時は檢查濟み current を rollback 元として維持する。tag 更新と digest 再確認に失敗した場合の
+      修復案内も追加。CI の確認は PR #717 に記錄。
       詳細は[image retention 記録](IMAGE-RETENTION.md)を参照。
 - [ ] Cloud Run と Firebase Hosting をそれぞれ以前の版本に戾す手順を檢證する。
 - [ ] AWS を切り戾し先として保持する期限を決める。

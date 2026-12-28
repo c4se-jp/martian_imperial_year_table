@@ -68,7 +68,8 @@ image を保持する cleanup policy を定義します。長期保持が必要�
 digest には事前に `keep-` tag を附けてください。cleanup は非同期であり、容量の
 即時削減や永久保持を保証しません。この policy は初囘に手動で plan を確認して適用します。
 自動 deploy は image 以外の差分を拒否するため、policy の未適用中は停止します。
-main の deploy workflow は current と直前の rollback digest の keep tag を更新します。
+main の deploy workflow は全 smoke check の成功後に、確認濟み current と直前の rollback digest の
+keep tag を更新します。
 tag 移動の規則は[image retention 記録](IMAGE-RETENTION.md)にまとめています。
 
 ## 手動デプロイ

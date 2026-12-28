@@ -5,11 +5,15 @@
 Artifact Registry の cleanup policy は、直近 30 image を保持し、90 日を超えた image を削除し、
 `keep-` prefix の tag が付いた image を保持する。Cloud Run は digest を指定して deploy する。
 
-`keep-prod-current` は 100% traffic を受ける最新 ready revision の image、
-`keep-prod-rollback` は直前の active image の digest に付ける。production workflow は deploy 前に
-現在の 100% traffic revision の digest を保存し、新 revision が ready かつ 100% traffic になった後、
-その保存値へ `keep-prod-rollback` を移し、新 digest へ `keep-prod-current` を移す。更新後には
-両 tag の digest が意図した値か確認する。これにより現在と直前の一世代を長期保持する。
+`keep-prod-current` は本番 smoke check を通過した最新 image、`keep-prod-rollback` はその直前に
+smoke check を通過した image の digest に付ける。失敗した deploy では Cloud Run が新 revision に
+切り替はっていても、次の deploy が smoke check を通過するまで tag は最後に確認できた image を示す。
+
+production workflow は deploy 前に `keep-prod-current` の digest を切り戻し元として保存する。
+tag がまだなければ、deploy 前の 100% traffic revision の digest を使ふ。Cloud Run の revision確認、
+Firebase Hosting deploy、UI・REST・GraphQL・MCP の smoke check がすべて成功した後にだけ tag を更新する。
+最後に両 tag の digest を再讀みし、期待値と一致することを確認する。新 digest が既に
+`keep-prod-current` と同じなら、再實行として扱ひ、既存の rollback tag を移動しない。
 
 ## tag 移動の影響
 
@@ -18,11 +22,10 @@ digest、稼働中 revision、traffic は變はらず、image bytes の複製も
 rollback tag を直前 image へ動かす。rollback tag の移動後は、以前の rollback image は `keep-` による
 長期保持から外れるが、直近 30 image と 90 日の通常 cleanup 条件は引き續き適用される。
 
-deploy workflow は Cloud Run の新 revision が 100% traffic を受けた後に tag を更新する。
-tag 更新の途中で失敗した場合は、Cloud Run traffic と両 tag の digest を讀み直して、current と
-直前の active digest に修正する。手動 deploy を行った場合も、新 revision の 100% traffic を確認してから
-同じ規則で tag を更新する。古い digest の保護が必要なら、別の明示的な `keep-` tag を付け、
-不要になった時點でその tag だけを削除する。
+tag 更新中に失敗した場合は、自動ロールバックを行はない。Cloud Run の traffic と本番の動作を確認し、
+Artifact Registry から両 tag の digest を再讀みする。`keep-prod-current` は直近の smoke check
+成功 image、`keep-prod-rollback` はその直前に成功した image へ修復する。手動 deploy でも同じ定義で
+更新し、古い digest の保護が必要なら別の明示的な `keep-` tag を使ふ。
 
 ## 2026-12-28 の適用
 

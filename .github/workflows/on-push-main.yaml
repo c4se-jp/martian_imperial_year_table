@@ -91,10 +91,11 @@ jobs:
         with:
           project_id: c4se-197915
 
-      - name: 現行 revision の image digest を保存する
+      - name: 檢查濟み image digest を保存する
         id: previous
         run: |
           set -eu
+          image_name="${REGION}-docker.pkg.dev/${PROJECT_ID}/martian-api/api"
           gcloud run services describe martian-api --project="$PROJECT_ID" --region="$REGION" \
             --format=json > "$RUNNER_TEMP/service-before.json"
           revision="$(jq -er '
@@ -102,10 +103,23 @@ jobs:
             if length == 1 and .[0].percent == 100 then .[0].revisionName
             else error("稼働中 revision が1つの100% trafficではありません") end
           ' "$RUNNER_TEMP/service-before.json")"
-          image="$(gcloud run revisions describe "$revision" --project="$PROJECT_ID" --region="$REGION" \
+          live_image="$(gcloud run revisions describe "$revision" --project="$PROJECT_ID" --region="$REGION" \
             --format='value(spec.containers[0].image)')"
-          case "$image" in *@sha256:*) ;; *) echo "::error::稼働中 image digest を取得できません"; exit 1 ;; esac
-          echo "ref=$image" >> "$GITHUB_OUTPUT"
+          case "$live_image" in *@sha256:*) ;; *) echo "::error::稼働中 image digest を取得できません"; exit 1 ;; esac
+          if digest="$(gcloud artifacts docker images describe "${image_name}:keep-prod-current" \
+            --project="$PROJECT_ID" --format='value(image_summary.digest)' 2>"$RUNNER_TEMP/current-tag.err")"; then
+            case "$digest" in sha256:*) ;; *) echo "::error::keep-prod-current の digest を取得できません"; exit 1 ;; esac
+            rollback_source="${image_name}@${digest}"
+            echo "current_tag_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            if ! grep -q 'NOT_FOUND' "$RUNNER_TEMP/current-tag.err"; then
+              cat "$RUNNER_TEMP/current-tag.err"
+              exit 1
+            fi
+            rollback_source="$live_image"
+            echo "current_tag_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "rollback_source=$rollback_source" >> "$GITHUB_OUTPUT"
 
       - name: imageを公開する
         id: image
@@ -159,26 +173,6 @@ jobs:
             '[.status.traffic[] | select(.percent > 0)] | length == 1 and .[0].percent == 100 and .[0].revisionName == $revision' \
             "$RUNNER_TEMP/service.json" > /dev/null
 
-      - name: 現行と切り戻し用 image digest を保持する
-        env:
-          CURRENT_IMAGE: ${{ steps.image.outputs.ref }}
-          PREVIOUS_IMAGE: ${{ steps.previous.outputs.ref }}
-        run: |
-          set -eu
-          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/martian-api/api"
-          gcloud artifacts docker tags add "$PREVIOUS_IMAGE" "${image}:keep-prod-rollback" \
-            --project="$PROJECT_ID" --quiet
-          gcloud artifacts docker tags add "$CURRENT_IMAGE" "${image}:keep-prod-current" \
-            --project="$PROJECT_ID" --quiet
-          expected_current="${CURRENT_IMAGE##*@}"
-          expected_previous="${PREVIOUS_IMAGE##*@}"
-          actual_current="$(gcloud artifacts docker images describe "${image}:keep-prod-current" \
-            --project="$PROJECT_ID" --format='value(image_summary.digest)')"
-          actual_previous="$(gcloud artifacts docker images describe "${image}:keep-prod-rollback" \
-            --project="$PROJECT_ID" --format='value(image_summary.digest)')"
-          test "$actual_current" = "$expected_current"
-          test "$actual_previous" = "$expected_previous"
-
       - name: Firebase Hostingをデプロイする
         run: |
           npx --yes firebase-tools@15.38.1 deploy --only hosting --project "$PROJECT_ID" --non-interactive
@@ -205,8 +199,38 @@ jobs:
             https://martian-imperial-year-table.c4se.jp/mcp |
             node scripts/parse-mcp-response.mjs tools
 
+      - name: 現行と切り戻し用 image digest を保持する
+        env:
+          CURRENT_IMAGE: ${{ steps.image.outputs.ref }}
+          ROLLBACK_SOURCE: ${{ steps.previous.outputs.rollback_source }}
+          CURRENT_TAG_EXISTS: ${{ steps.previous.outputs.current_tag_exists }}
+        run: |
+          set -eu
+          image_name="${REGION}-docker.pkg.dev/${PROJECT_ID}/martian-api/api"
+          expected_current="${CURRENT_IMAGE##*@}"
+          expected_rollback="${ROLLBACK_SOURCE##*@}"
+          if [ "$expected_current" = "$expected_rollback" ] && [ "$CURRENT_TAG_EXISTS" = true ]; then
+            echo "現行 digest は既に検査濟みです。rollback tag を維持します。"
+          else
+            gcloud artifacts docker tags add "$ROLLBACK_SOURCE" "${image_name}:keep-prod-rollback" \
+              --project="$PROJECT_ID" --quiet
+            gcloud artifacts docker tags add "$CURRENT_IMAGE" "${image_name}:keep-prod-current" \
+              --project="$PROJECT_ID" --quiet
+          fi
+          actual_current="$(gcloud artifacts docker images describe "${image_name}:keep-prod-current" \
+            --project="$PROJECT_ID" --format='value(image_summary.digest)')"
+          actual_rollback="$(gcloud artifacts docker images describe "${image_name}:keep-prod-rollback" \
+            --project="$PROJECT_ID" --format='value(image_summary.digest)')"
+          test "$actual_current" = "$expected_current"
+          if [ "$expected_current" = "$expected_rollback" ] && [ "$CURRENT_TAG_EXISTS" = true ]; then
+            case "$actual_rollback" in sha256:*) ;; *) echo "::error::keep-prod-rollback の digest を確認できません"; exit 1 ;; esac
+            test "$actual_rollback" != "$expected_current"
+          else
+            test "$actual_rollback" = "$expected_rollback"
+          fi
+
       - name: 失敗時の對應を表示する
         if: failure()
         run: |
-          echo "::error::デプロイ失敗。Cloud Run と Hosting の版本、本番動作、workflow ログを確認してください。"
-          echo "自動ロールバックは行ひません。必要なら README の手順で復舊してください。" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::デプロイ失敗。Cloud Run と Hosting の版本、本番動作、workflow ログ、keep-prod-current / keep-prod-rollback の digest を確認してください。"
+          echo "自動ロールバックは行ひません。stable tag の digest が直近の検査成功 image とその直前の image を示すか確認し、部分更新があれば修復してから README の手順で復舊してください。" >> "$GITHUB_STEP_SUMMARY"
