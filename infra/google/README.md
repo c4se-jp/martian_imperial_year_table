@@ -56,6 +56,10 @@ plan が參照する IAM・Monitoring 等の讀み取り權限が必要です。
 PR では OpenTofu の format・validate と plan 檢査の test を實行します。
 本番への plan は認證後の deploy job で作成し、Cloud Run の image 更新以外の
 資源變更を檢出すると停止します。インフラ變更は別途 plan をレビューして手動適用します。
+`infra/google/**` または `.github/workflows/on-push-main.yaml` のみを變更する push は
+本番 deploy workflow を起動しません。
+アプリケーションの變更も同時に含む push は通常どほり plan 檢査を通し、手動適用前の
+インフラ差分が殘ってゐれば停止します。
 自動デプロイは API を更新してから Hosting を更新し、最後に UI・REST・GraphQL を確認します。
 API と UI は互換性を保つて更新してください。API 更新を開始した後に新しい commit が
 push されても、同じ run は Hosting まで進みます。途中失敗時は兩者のバージョンが
