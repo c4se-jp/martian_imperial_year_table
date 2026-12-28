@@ -15,7 +15,12 @@
 ## 實測と制約
 
 - 2026-12-21 UTC に Cloud Monitoring API の `projects/c4se-197915/services` を讀み取り、
-  サービス一覧が空 (`{}`) であることを確認。SLO service は本番に作成されてゐない。
+  その時點でサービス一覧が空 (`{}`) であることを確認。これは適用前の履歷であり、
+  現在の状態ではない。
+- 2026-12-28 に同 API を再讀みし、`Martian UI` と `Martian REST API` の 2 service と、
+  各 service の `30-day availability` SLO を 1 件確認。objective は goal `0.99`、
+  rolling period `2592000s` (30 日) で、2026-12-22 の apply 記録と一致する。
+  30 日分の測定履歴はまだ蓄積してゐないため、SLO 値は外部報告に使へない。
 - 2026-12-13 14:46 UTC から 2026-12-14 14:46 UTC の Monitoring API
   `check_passed` を讀み取り、UI と REST のそれぞれで 6 つの `checker_location` を確認。
   この期閒の返却値に `false` はなかった。これは障礙時の判定を檢證したことにはならない。
