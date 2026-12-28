@@ -88,7 +88,9 @@
       `RemovalPolicy.RETAIN` を追加し、README は適用・現狀確認まで deploy/destroy を
       禁止する說明に更新。AWS CLI は credentials がなく、Route 53・CloudFormation の實態、
       change set、Retention policy の適用は未確認。safe detach と DNS IaC の引き繼ぎは未完了。
-- [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
+- [x] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
+      2026-12-28 に public DNS resolver `8.8.8.8` で `martian-imperial-year-table.c4se.jp` の TXT を讀み、
+      `hosting-site` と `google-site-verification` を確認。値は記錄せず、DNS 變更なし。
 - [x] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
       stack ごとの責務、DNS の所有分界、API 有效化、WIF/IAM の移行條件を
       [決定記錄](IAC-SCOPE.md)に記錄。實際の resource・DNS・IAM・state は變更してゐない。

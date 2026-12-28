@@ -36,3 +36,5 @@ backend と AWS provider の認証・IAM は、DNS record の import 前に別�
 DNS、state backend、credential はこの手順書の作成時點で変更してゐない。live zone と
 CloudFormation の現況を取得できる AWS operator が、実行前に inventory と change set を
 確認する。詳細は [migration backlog](../google/BACKLOG.md) を参照。
+
+2026-12-28 に `8.8.8.8` の public DNS response から `martian-imperial-year-table.c4se.jp` に `hosting-site` と `google-site-verification` の TXT があることを確認した。TXT values は記錄せず、これは authoritative Route 53 inventory の代はりにはならない。
