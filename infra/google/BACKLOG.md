@@ -73,8 +73,22 @@
 - [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
 - [x] state bucketのlifecycle保持ルールを專用OpenTofu stackに定義し、`prevent_destroy`を設定。PR CIのfmt/init/validate成功を確認。
-- [ ] 本番bucketへの設定planを確認・承認して適用し、effective IAM監査と復舊手順を確認する。
-      project・bucket・保持條件などの値はoperator-onlyの變數ファイルから渡す。
+- [x] 本番 state bucket の lifecycle 保持設定と専用 stack state の一致を確認する。
+      2026-12-28 に versioning 有効・7 日 soft delete・noncurrent 化後 90 日かつ
+      新しい世代が 10 個以上の lifecycle 條件を確認。專用 stack の state に resource があり、
+      90/10/604800 を CLI 變數で渡した OpenTofu plan は no-op。operator-only 變數 file は
+      prefix・保持値が未設定のままで、變數 file のみを使ふ plan は validation error になる。
+      file は変更してゐない。Cloud Audit Log には 2026-12-22 15:05 UTC の
+      Terraform user agent による bucket update が記錄されてゐる。
+      PR #701 作成（15:50 UTC）より前の更新だが、監査 event に request detail がなく、
+      この更新が lifecycle rule を設定したものかは斷定できない。現在の設定と state は一致し、再 apply は不要。
+- [x] 本番 state bucket・project の直接 IAM binding を讀み、公開 member がないことを確認。
+      2026-12-28 に bucket/project とも `allUsers`・`allAuthenticatedUsers` の直接付與なしを確認。
+      project に folder・organization の親 resource はない。
+- [ ] state bucket の實効權限・principal の必要性を監査し、復舊手順を演習する。
+      bucket には legacy bucket/object role と `roles/storage.objectAdmin`、project には
+      `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。group 展開と principal の
+      用途・必要性は未確認。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
 

@@ -11,6 +11,10 @@ stack自身のstateを保持對象にしないため、backendには別のprefix
 backend prefixとstate object prefixは互いに前方一致しない値にします。重なりがあればstackの
 planが拒否されます。
 
+`gcloud auth list`で表示される認證とOpenTofuのGCS backendが使ふ認證は異なる場合があります。
+`tofu state list`で403が出る場合は、OpenTofuが使ふADCとstate objectの讀み書き權限を
+確認してください。
+
 lifecycle ruleは現行世代を保持し、古い世代に非同期で適用されます。soft deleteの保持期閒も
 設定で維持します。この保持條件は古い世代を削除する基準であり、保存容量や料金の上限では
 ありません。
