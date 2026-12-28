@@ -128,4 +128,13 @@
       Lambda bundle に含めない。既存 build artifact の誤配信を防ぐ Hosting/CDK の ignore は殘す。
       widget 實機檢證は行はない方針のとほり未實施。
 - [ ] GA script が讀み込まれてゐない可能性を調査し、GA と browser trace の要否を決める。
-- [ ] CORS、OPTIONS、エラー應答、CSP を確認する。
+- [x] production の CORS、OPTIONS、エラー應答、CSP を確認。`/graphql` の preflight は `204`
+      で `POST`・`OPTIONS`、`Content-Type`、任意 origin を許可する。`/mcp` も `204` で必要な
+      methods・MCP headers を許可し、session headers を公開する。`/api/**` の preflight は
+      `404` で CORS なし。Web UI と API docs は Firebase Hosting の同一 origin を使ふため、
+      REST は cross-origin browser access を提供しない判斷とした。これは認證や Cloud Run
+      へのアクセス制限ではない。不正 JSON の REST・GraphQL request は production で
+      `400 application/json` を返す。API tests は入力 error・未知の REST route を檢查する。
+      SPA document の production CSP は `firebase.json` と一致し、GA script と Google /
+      Mackerel への connect を許可する。Cloud Run の JSON error response は document 向け
+      CSP を持たない。
