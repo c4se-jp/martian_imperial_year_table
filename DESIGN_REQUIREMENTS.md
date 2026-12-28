@@ -33,7 +33,7 @@
 ### 開發者向け資料
 
 - REST API のサーバー、エンドポイント、參數、request / response、スキーマ、例及び curl を參照できる。
-- MCP の接續先、resources、tools、入力、例、エラーを參照できる。
+- MCP の接續先、tools、入力、例、エラーを參照できる。
 - GraphQL の接續、例、query、型、制約、エラー、SDL 全文を參照し、SDL をコピー又はダウンロードできる。コピー失敗時は手動コピーを案內する。
 - 資料は API 等の正本から生成される現行の仕組を維持し、UI 側に手書きの別の正本を作らない。資料內の目次・項目閒の參照も辿れること。
 
@@ -47,4 +47,4 @@
 
 - 主な根據: `packages/martian_ui/src/pages/{Home,Transform,Calendar,Description,Api,Graphql,Mcp}.tsx`、`src/App.tsx`、`src/components/Navigation.tsx`、`packages/martian_api/README.md`。
 - 本書は UI 移行のための一覧であり、API の全 endpoint、境界値、計算式の代替仕様ではない。各 schema・共有ライブラリー・旣存テストを移行時の正本とし、正常系・境界値・失敗系を照合する。
-- 正確な換算値・全ブラウザーでの動作は本書の作成時點で實行檢證してゐない。MCP widget と SVG 自體の見た目は別途設計する。
+- 正確な換算値・全ブラウザーでの動作は本書の作成時點で實行檢證してゐない。七曜表 SVG 自體の見た目は別途設計する。

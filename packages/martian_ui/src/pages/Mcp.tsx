@@ -39,9 +39,6 @@ export default function McpPage() {
                     <a href="#setup">設定方法</a>
                   </li>
                   <li>
-                    <a href="#resources">Resources</a>
-                  </li>
-                  <li>
                     <a href="#tools">Tools</a>
                   </li>
                 </ul>
@@ -57,36 +54,6 @@ export default function McpPage() {
                 <pre>
                   <code>https://martian-imperial-year-table.c4se.jp/mcp</code>
                 </pre>
-              </div>
-            </section>
-
-            <section id="resources" className="box">
-              <h2 className="title is-4">Resources</h2>
-              <div className="api-doc-schema-list">
-                {mcpDoc.resources.map((resource) => (
-                  <section key={resource.id} className="box api-doc-schema-entry">
-                    <h3 className="title is-5">{resource.title}</h3>
-                    <div className="content">
-                      <p>{resource.description}</p>
-                      <p>
-                        <strong>URI:</strong> <code>{resource.uri}</code>
-                      </p>
-                      <p>
-                        <strong>MIME Type:</strong> <code>{resource.mimeType}</code>
-                      </p>
-                      {resource.meta.widgetDescription && (
-                        <p>
-                          <strong>Widget:</strong> {resource.meta.widgetDescription}
-                        </p>
-                      )}
-                      {resource.meta.widgetPrefersBorder !== undefined && (
-                        <p>
-                          <strong>Prefers Border:</strong> {resource.meta.widgetPrefersBorder ? "true" : "false"}
-                        </p>
-                      )}
-                    </div>
-                  </section>
-                ))}
               </div>
             </section>
 
@@ -127,11 +94,6 @@ export default function McpPage() {
                   <p>
                     <strong>mode:</strong> <code>{tool.mode}</code>
                   </p>
-                  {tool.meta.resourceUri && (
-                    <p>
-                      <strong>resourceUri:</strong> <code>{tool.meta.resourceUri}</code>
-                    </p>
-                  )}
                   {tool.meta.invoking && (
                     <p>
                       <strong>invoking:</strong> {tool.meta.invoking}

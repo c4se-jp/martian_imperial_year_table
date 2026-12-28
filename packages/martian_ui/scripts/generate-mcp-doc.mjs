@@ -15,7 +15,6 @@ async function main() {
   const doc = {
     sourcePath: "packages/martian_api/src/mcp-manifest.json",
     server: manifest.server,
-    resources: manifest.resources,
     tools: manifest.tools.map((tool) => ({
       name: tool.name,
       mode: tool.mode,
