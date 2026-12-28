@@ -130,7 +130,7 @@
       2026-12-28 に Monitoring API で Cloud Run request / CPU / memory と Firebase Hosting egress 指標、
       resource labels と直近 data を再確認。5xx 以外の request / CPU / memory / Hosting 送信量は
       2026-12-28 14:55 UTC まで data があり、5xx series は直近 7 時閒に point がなかった。
-      `infra/google/resource-usage.tf` に5分集約の request・5xx、CPU・memory p95、Hosting送信量 dashboard を定義。
+      `infra/google/resource-usage.tf` に 5 分集約の request・5xx、CPU・memory p95、Hosting 送信量 dashboard を定義。
       既存 IaC state の讀み取りで 403 となるため、認可された operator による plan/apply と表示確認が殘る。
       state を使わずに dashboard を直接作成すると IaC drift になるため、直接作成はしてゐない。
 - [x] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
