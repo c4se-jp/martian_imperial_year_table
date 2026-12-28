@@ -1,6 +1,6 @@
 # AWS CDK (S3 + CloudFront + API Gateway + Lambda)
 
-このディレクトリは、`martian-imperial-year-table.c4se.jp` を以下の構成で配信するための CDK です。
+このディレクトリは、`martian-imperial-year-table.c4se.jp` を以下の構成で配信してゐた舊 AWS CDK です。本番は Firebase Hosting と Cloud Run に切替濟みです。
 
 - 靜的サイト: `CloudFront -> S3`
 - Web API: `CloudFront (/api/*) -> API Gateway (HTTP API) -> Lambda (Hono)`
@@ -17,8 +17,13 @@
 ```bash
 npm install
 npx cdk synth
-npx cdk deploy
 ```
+
+`cdk synth` はローカルで template を生成するだけです。現行 stack の確認前に `cdk deploy` や `cdk destroy` を實行しないでください。stack には CloudFront alias の Route 53 A/AAAA record が定義されてゐます。deploy で舊 alias が再設定される可能性があり、stack 削除で本番 DNS record も削除され得ます。
+
+DNS record には `RemovalPolicy.RETAIN` を定義しましたが、AWS CLI の認證が必要な stack update はまだ行ってゐません。この保護は CloudFormation に適用されて初めて有効になり、現行 stack が安全な狀態になったことを意味しません。適用前は削除保護を前提にせず、本番 stack を deploy/destroy しないでください。
+
+安全な引き繼ぎには、まず CloudFormation の change set で A/AAAA の値を變へず `DeletionPolicy: Retain` を反映し、その後の別 change set で CDK から record resource を外して stack の管理から保持付きで切り離す必要があります。各段階で現行 Route 53 record と change set を確認し、Firebase Hosting 向けの値、所有權確認 TXT、Google サイト確認 TXT を維持してください。AWS 認證がない環境では change set と現在の DNS を檢證できません。
 
 ## セキュリティヘッダと CSP
 
@@ -56,7 +61,7 @@ API Lambda の豫約同時實行數は 10 です。上限到達時には API Gat
 - `MACKEREL_API_KEY`
   - deploy では不要です。CDK が `/martian-imperial-year-table/martian_api/mackerel_api_key` を作成し、値は AWS 側で別途設定します。
 
-例:
+以下は舊 stack の deploy 引數例です。本番には使用しないでください。
 
 ```bash
 npx cdk deploy \

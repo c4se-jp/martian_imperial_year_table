@@ -76,6 +76,11 @@
 - [ ] 本番 Route 53 レコードの IaC 管理先と、安全な管理引き繼ぎ手順を決める。
 - [ ] 舊 AWS CDK の CloudFront 向け DNS 定義を安全に整理する。
       CDK deploy や stack 削除で本番 DNS を消去・上書きしないことを確認する。
+      2026-12-28 に source を確認し、CDK が本番 hostname の A/AAAA を CloudFront alias として
+      定義し、README に一般的な `cdk deploy` 手順があった。record resource に
+      `RemovalPolicy.RETAIN` を追加し、README は適用・現狀確認まで deploy/destroy を
+      禁止する説明に更新。AWS CLI は credentials がなく、Route 53・CloudFormation の實態、
+      change set、Retention policy の適用は未確認。safe detach と DNS IaC の引き繼ぎは未完了。
 - [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
 - [x] state bucketのlifecycle保持ルールを專用OpenTofu stackに定義し、`prevent_destroy`を設定。PR CIのfmt/init/validate成功を確認。
@@ -93,10 +98,15 @@
       project に folder・organization の親 resource はない。
 - [ ] state bucket の實效權限・principal の必要性を監査し、復舊手順を演習する。
       bucket には legacy bucket/object role と `roles/storage.objectAdmin`、project には
-      `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。group 展開と principal の
-      用途・必要性は未確認。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
+      `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。2026-12-28 の IAM 讀み取りでは、
+      effective access と principal の必要性を讀み取りで調査したが、identity-level の詳細は
+      公開 repository に記錄しない。project-role を通じた bucket access も含めて用途の確認が殘る。
+      権限は變更してゐない。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
+      2026-12-28 に resource-level IAM と workflow の操作を照合した。現行權限の必要性を
+      service・repository・project ごとに確認して最小化できるか判断する作業が殘る。
+      identity-level の割當詳細は公開 repository に記錄せず、権限も變更してゐない。
 
 ## 費用・濫用對策
 

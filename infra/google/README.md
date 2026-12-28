@@ -3,7 +3,9 @@
 本番ドメイン `martian-imperial-year-table.c4se.jp` は Firebase Hosting に切替濟みです。
 Google Cloud プロジェクトは `c4se-197915`、Cloud Run のリージョンは `asia-northeast1` です。
 AWS の資源と Route 53 は殘ってゐます。Cloud Run、Artifact Registry、外形監視と
-一部の Monitoring 設定は OpenTofu で管理しています。UI・REST の可用性 SLO は未設定です。
+一部の Monitoring 設定は OpenTofu で管理しています。UI・REST の可用性 SLO は各 99%、
+rolling 30 日で本番に設定濟みです。設定適用から 30 日分の測定履歷がまだなく、SLO alert の
+意圖的な異常・復舊通知も未檢證なので、SLO 値は外部報吿に使へません。
 Google Cloud は本プロジェクトに月額 3,000 JPY の豫算を設定し、50・90・100% の
 通知を確認濟みの Monitoring メール channel に送る設定です。豫算超過通知の實際の受信は
 未檢證で、豫算は請求の上限ではありません。Firebase Hosting、
