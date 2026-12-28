@@ -5,6 +5,9 @@ name: Deploy Google Cloud
   push:
     branches:
       - main
+    paths-ignore:
+      - 'infra/google/**'
+      - '.github/workflows/on-push-main.yaml'
   workflow_dispatch:
 
 permissions:
