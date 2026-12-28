@@ -231,17 +231,20 @@ function handler(event) {
       sources: [s3deploy.Source.asset(siteAssetsPath)],
     });
 
-    new route53.ARecord(this, "SiteAliasARecord", {
+    // 本番DNSを舊stackから外す際、CloudFormationによるA/AAAA削除を防ぐ。
+    const siteAliasARecord = new route53.ARecord(this, "SiteAliasARecord", {
       recordName: props.siteDomainName,
       target: route53.RecordTarget.fromAlias(new route53Targets.CloudFrontTarget(distribution)),
       zone: hostedZone,
     });
+    siteAliasARecord.applyRemovalPolicy(RemovalPolicy.RETAIN);
 
-    new route53.AaaaRecord(this, "SiteAliasAaaaRecord", {
+    const siteAliasAaaaRecord = new route53.AaaaRecord(this, "SiteAliasAaaaRecord", {
       recordName: props.siteDomainName,
       target: route53.RecordTarget.fromAlias(new route53Targets.CloudFrontTarget(distribution)),
       zone: hostedZone,
     });
+    siteAliasAaaaRecord.applyRemovalPolicy(RemovalPolicy.RETAIN);
 
     new CfnOutput(this, "CloudFrontDomainName", {
       value: distribution.distributionDomainName,

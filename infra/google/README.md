@@ -3,7 +3,9 @@
 本番ドメイン `martian-imperial-year-table.c4se.jp` は Firebase Hosting に切替濟みです。
 Google Cloud プロジェクトは `c4se-197915`、Cloud Run のリージョンは `asia-northeast1` です。
 AWS の資源と Route 53 は殘ってゐます。Cloud Run、Artifact Registry、外形監視と
-一部の Monitoring 設定は OpenTofu で管理しています。UI・REST の可用性 SLO は未設定です。
+一部の Monitoring 設定は OpenTofu で管理しています。UI・REST の可用性 SLO は各 99%、
+rolling 30 日で本番に設定濟みです。設定適用から 30 日分の測定履歷がまだなく、SLO alert の
+意圖的な異常・復舊通知も未檢證なので、SLO 値は外部報吿に使へません。
 Google Cloud は本プロジェクトに月額 3,000 JPY の豫算を設定し、50・90・100% の
 通知を確認濟みの Monitoring メール channel に送る設定です。豫算超過通知の實際の受信は
 未檢證で、豫算は請求の上限ではありません。Firebase Hosting、
@@ -108,7 +110,9 @@ Hosting と Cloud Run のデプロイは別々です。互換性を考慮して�
 
 Route 53 の本番ドメインは Firebase Hosting の A レコードを向いてゐます。
 Firebase の所有權確認 TXT と既存の Google サイト確認 TXT を維持してください。
-これらの DNS レコードは現時點では OpenTofu 管理外です。
+DNS の管理先は舊 CDK app stack から分離した専用 OpenTofu stack `infra/aws/dns` と決定しましたが、
+live record の inventory・import・state backend は未整備です。安全な引き継ぎ順序は
+[DNS handoff 手順](../aws/DNS-HANDOFF.md)を参照してください。
 AWS の CDK 定義には舊 CloudFront 向けレコードが殘ってゐるため、
 手動で CDK deploy を實行すると本番 DNS に影響するおそれがあります。
 AWS の資源は切り戾し用に殘してをり、削除する前に依存關係を確認してください。

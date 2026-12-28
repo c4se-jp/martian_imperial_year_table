@@ -42,6 +42,9 @@
       各地點の記錄窗は 4,019〜4,023 / 8,640。最初の點は 12 月 7 日で、
       30 日分の履歷はまだない。各窗に複數點があるため、集約値を SLO の判定と
       みなすこともできない。詳細は [SLO 調査メモ](SLO.md)を參照。
+      2026-12-28 の Monitoring API 讀み取りでは UI・REST の SLO service と
+      各 99%、rolling 30 日の objective を確認。12 月21日の service 一覽は適用前の履歷であり、
+      現在は2 service/2 SLOが存在する。30日分の測定履歷と alert 異常通知の檢證は殘る。
 - [ ] SLOの缺損入力・集約停止alertが意圖的な異常を通知すること、メール遷移、外部報吿前の失敗閾値を確認する。
 - [ ] 變換畫面、七曜表、月送り、SVG ダウンロード、REST、GraphQL、MCP の
       合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
@@ -73,9 +76,18 @@
 
 ## DNS と IaC
 
-- [ ] 本番 Route 53 レコードの IaC 管理先と、安全な管理引き繼ぎ手順を決める。
+- [x] 本番 Route 53 レコードの IaC 管理先と、安全な管理引き繼ぎ手順を決める。
+      Route 53 を authoritative DNS として維持し、active record は舊 CDK app stack から分離した
+      専用 OpenTofu stack `infra/aws/dns` で管理する方針を決定。import 前の inventory、CDK retain・
+      detach、OpenTofu import/no-op plan、DNS/TXT 確認の順序を[手順書](../aws/DNS-HANDOFF.md)に記錄。
+      live zone/state backend の準備と引き継ぎ作業は、舊 CDK DNS 定義の安全な整理項目で實行する。
 - [ ] 舊 AWS CDK の CloudFront 向け DNS 定義を安全に整理する。
       CDK deploy や stack 削除で本番 DNS を消去・上書きしないことを確認する。
+      2026-12-28 に source を確認し、CDK が本番 hostname の A/AAAA を CloudFront alias として
+      定義し、README に一般的な `cdk deploy` 手順があった。record resource に
+      `RemovalPolicy.RETAIN` を追加し、README は適用・現狀確認まで deploy/destroy を
+      禁止する説明に更新。AWS CLI は credentials がなく、Route 53・CloudFormation の實態、
+      change set、Retention policy の適用は未確認。safe detach と DNS IaC の引き繼ぎは未完了。
 - [ ] Firebase 所有權確認 TXT と既存の Google サイト確認 TXT を維持する。
 - [ ] Firebase Hosting、獨自ドメイン、必要な API、CI 用 WIF・IAM の IaC 管理範圍を決める。
 - [x] state bucketのlifecycle保持ルールを專用OpenTofu stackに定義し、`prevent_destroy`を設定。PR CIのfmt/init/validate成功を確認。
@@ -93,10 +105,15 @@
       project に folder・organization の親 resource はない。
 - [ ] state bucket の實效權限・principal の必要性を監査し、復舊手順を演習する。
       bucket には legacy bucket/object role と `roles/storage.objectAdmin`、project には
-      `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。group 展開と principal の
-      用途・必要性は未確認。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
+      `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。2026-12-28 の IAM 讀み取りでは、
+      effective access と principal の必要性を讀み取りで調査したが、identity-level の詳細は
+      公開 repository に記錄しない。project-role を通じた bucket access も含めて用途の確認が殘る。
+      権限は變更してゐない。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
+      2026-12-28 に resource-level IAM と workflow の操作を照合した。現行權限の必要性を
+      service・repository・project ごとに確認して最小化できるか判断する作業が殘る。
+      identity-level の割當詳細は公開 repository に記錄せず、権限も變更してゐない。
 
 ## 費用・濫用對策
 
@@ -106,6 +123,10 @@
       100% に達した際、確認濟みの Monitoring メール channel に通知する設定を再讀み取り。
       豫算超過通知の實際の受信は未檢證。豫算アラートは請求の上限ではない。
 - [ ] Cloud Run のリクエスト數・エラー・資源使用と Hosting の配信量を觀察する。
+      2026-12-28 に Monitoring API で Cloud Run request / CPU / memory と Firebase Hosting egress 指標、
+      直近データを確認。dashboard は未作成。現在の CLI 認証は Monitoring を讀めるが既存 IaC state の
+      読み取りで 403 となったため、state を認可された operator の下で plan/apply する必要がある。
+      state を迂回して dashboard を直接作成すると IaC drift になるため作成してゐない。
 - [ ] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
       最大インスタンス數はレート制限や請求の上限ではない。
 - [ ] Google Cloud と殘存 AWS の實費を、移行前の月額 3,000 圓强と比較する。
