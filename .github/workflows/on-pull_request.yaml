@@ -89,6 +89,21 @@ jobs:
       - name: testする
         run: npm test
 
+      - name: Chromium を入れる
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Web ブラウザーでナビゲーションを檢證する
+        id: browser
+        run: npm run test:browser
+
+      - name: 失敗したブラウザーテストの記錄を保存する
+        if: failure() && steps.browser.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results
+          path: test-results/
+          retention-days: 7
+
       - name: CDK test用にbuildする
         run: npm run build
 
