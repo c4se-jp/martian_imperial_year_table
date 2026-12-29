@@ -72,3 +72,74 @@ state object prefix、保持條件、soft delete期閒はoperator-onlyの變數�
 復元手順を確認する際は、production bucketから分離した一時bucketとdummy stateを使ふ。
 古いgenerationの復元、復元後planの差分、古いgeneration preconditionによる競合拒否を確認する。
 production stateやresourceを演習に使わない。
+
+Cloud Storage のgeneration復元と競合拒否は、次の手順で確認できる。bucket名は一時用の
+一意な名前を指定し、`PROJECT_ID`・`REGION` はprivateな環境から渡す。soft deleteを無効にし、
+演習後はobjectの全世代とbucketを削除する。
+
+```sh
+: "${PROJECT_ID:?Set the isolated test project}"
+: "${REGION:?Set the test bucket region}"
+: "${RECOVERY_BUCKET:?Set a unique temporary bucket name}"
+STATE_DIR="$(mktemp -d)"
+OBJECT="dummy/exercise.tfstate"
+STATE_URI="gs://${RECOVERY_BUCKET}/${OBJECT}"
+
+gcloud storage buckets create "gs://${RECOVERY_BUCKET}" \
+  --project="$PROJECT_ID" --location="$REGION" \
+  --uniform-bucket-level-access --public-access-prevention \
+  --soft-delete-duration=0
+gcloud storage buckets update "gs://${RECOVERY_BUCKET}" --versioning
+
+python3 - "${STATE_DIR}/v1.tfstate" "${STATE_DIR}/v2.tfstate" <<'PY'
+import json, sys
+for path, serial in zip(sys.argv[1:], (101, 102)):
+    state = {"version": 4, "terraform_version": "1.9.0", "serial": serial,
+             "lineage": "isolated-recovery-exercise", "resources": []}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(state, f, separators=(",", ":"))
+        f.write("\n")
+PY
+
+gcloud storage cp --if-generation-match=0 "${STATE_DIR}/v1.tfstate" "$STATE_URI"
+V1_GENERATION="$(gcloud storage objects describe "$STATE_URI" \
+  --format='value(generation)')"
+gcloud storage cp --if-generation-match="$V1_GENERATION" \
+  "${STATE_DIR}/v2.tfstate" "$STATE_URI"
+V2_GENERATION="$(gcloud storage objects describe "$STATE_URI" \
+  --format='value(generation)')"
+
+# 古い世代を讀み、dummy stateのversion・lineage・serial・resourcesを檢證する。
+gcloud storage cat "${STATE_URI}#${V1_GENERATION}" > "${STATE_DIR}/old.tfstate"
+python3 - "${STATE_DIR}/old.tfstate" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    state = json.load(f)
+assert state.get("version") == 4
+assert state.get("lineage") == "isolated-recovery-exercise"
+assert state.get("serial") == 101
+assert isinstance(state.get("resources"), list)
+PY
+# V2が現行であることを條件に、V1の内容を新しい現行世代として復元する。
+gcloud storage cp --if-generation-match="$V2_GENERATION" \
+  "${STATE_URI}#${V1_GENERATION}" "$STATE_URI"
+gcloud storage cat "$STATE_URI" > "${STATE_DIR}/restored.tfstate"
+cmp -s "${STATE_DIR}/old.tfstate" "${STATE_DIR}/restored.tfstate"
+
+# 復元後の現行generationはV2と異なるため、この古い條件はHTTP 412となる。
+ERROR_FILE="${STATE_DIR}/stale-error"
+if gcloud storage cp --if-generation-match="$V2_GENERATION" \
+  "${STATE_URI}#${V1_GENERATION}" "$STATE_URI" >"$ERROR_FILE" 2>&1; then
+  echo "stale generation precondition unexpectedly succeeded" >&2
+  exit 1
+fi
+rg -qi '412|precondition|conditionNotMet|condition not met' "$ERROR_FILE"
+
+gcloud storage rm --all-versions "$STATE_URI"
+gcloud storage buckets delete "gs://${RECOVERY_BUCKET}"
+rm -rf -- "$STATE_DIR"
+```
+
+失敗や中斷時も一時bucketを殘さないやう、bucket名を記錄し、演習終了時にobjectの全世代と
+bucketが削除されたことを確認する。復元後planの差分確認は、隔離演習用に完全なTerraform
+configurationを用意した場合に限り行ふ。空のdummy stateにproduction resourceのplanを作らない。

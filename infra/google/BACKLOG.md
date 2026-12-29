@@ -107,13 +107,21 @@
 - [x] 本番 state bucket・project の直接 IAM binding を讀み、公開 member がないことを確認。
       2026-12-28 に bucket/project とも `allUsers`・`allAuthenticatedUsers` の直接付與なしを確認。
       project に folder・organization の親 resource はない。
-- [ ] state bucket の實效權限・principal の必要性を監査し、復舊手順を演習する。
+- [ ] state bucket の實效權限・principal の必要性を監査する。
       bucket には legacy bucket/object role と `roles/storage.objectAdmin`、project には
       `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。2026-12-28 の IAM 讀み取りでは、
       effective access と principal の必要性を讀み取りで調査したが、identity-level の詳細は
       公開 repository に記錄しない。project-role を通じた bucket access も含めて用途の確認が殘る。
-      權限は變更してゐない。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
+      權限は變更してゐない。operator-only 變數 file の整備も未完了。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
+- [x] production state と分離した dummy state・一時 GCS bucket でgeneration復元とstale preconditionを確認する。
+      2026-12-29 JST に versioning を有効にした隔離 bucket へ dummy state の2世代を保存。
+      古い世代をgeneration指定で讀み、現行generationとの一致條件を付けて復元できること、
+      古いgenerationを使ふ stale precondition が拒否されることを確認した。
+      演習用objectの全世代と一時bucketは削除済み。production state・bucket・resourceは使用・變更してゐない。
+- [ ] 隔離演習用の完全なTerraform configurationを用意し、generation復元後のplan差分を確認する。
+      空のdummy stateでは實resourceとの差分を檢證できないため、[STATE-RECOVERY.md](STATE-RECOVERY.md)の
+      手順に從ひ、productionから分離したconfigurationとresourceで確認する。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
       2026-12-28 に resource-level IAM と workflow の操作を照合。2026-12-29 JST の read-only audit で
       project・resource scope の直接權限を workflow の操作と照合した。identity-level の割當先、role 名、
