@@ -136,3 +136,8 @@ Cloud Run Job は image digest `sha256:fa78a0f0c5b4d6c279ea05b675e95e9f733b39e63
 
 SLO 集約・監視停止檢知のresourceは本番適用濟み。正常系の初囘実行を確認したが、
 alert遷移とメール通知、30日分のSLO値確認は未完了。
+
+2026-12-29 JST に Cloud Monitoring API を讀み取り、UI・RESTの本番SLO alert設定が
+OpenTofu定義と一致することを確認した。意図的な異常遷移・復旧とメール受信は
+まだ確認していない。Schedulerを一時停止する実動作試験は、監視停止時間と復旧方法を
+含む作業計画が整うまで実施しない。30日分の履歴も未蓄積。
