@@ -115,9 +115,10 @@
       權限は變更してゐない。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
-      2026-12-28 に resource-level IAM と workflow の操作を照合した。現行權限の必要性を
-      service・repository・project ごとに確認して最小化できるか判斷する作業が殘る。
-      identity-level の割當詳細は公開 repository に記錄せず、權限も變更してゐない。
+      2026-12-28 に resource-level IAM と workflow の操作を照合。2026-12-29 JST の read-only audit で
+      project・resource scope の直接權限を workflow の操作と照合した。identity-level の割當先、role 名、
+      scope の詳細は公開 repository に記錄しない。project scope の權限をさらに狹められるか、
+      實際の必要權限を確認する作業が殘る。IAM は變更してゐない。
 
 ## 費用・濫用對策
 
@@ -126,13 +127,14 @@
       初期閾値として本プロジェクト向け月額 3,000 JPY の豫算を作成。現在の支出が 50・90・
       100% に達した際、確認濟みの Monitoring メール channel に通知する設定を再讀み取り。
       豫算超過通知の實際の受信は未檢證。豫算アラートは請求の上限ではない。
-- [ ] Cloud Run のリクエスト數・エラー・資源使用と Hosting の配信量を觀察する。
+- [x] Cloud Run のリクエスト數・エラー・資源使用と Hosting の配信量を觀察する。
       2026-12-28 に Monitoring API で Cloud Run request / CPU / memory と Firebase Hosting egress 指標、
       resource labels と直近 data を再確認。5xx 以外の request / CPU / memory / Hosting 送信量は
       2026-12-28 14:55 UTC まで data があり、5xx series は直近 7 時閒に point がなかった。
       `infra/google/resource-usage.tf` に 5 分集約の request・5xx、CPU・memory p95、Hosting 送信量 dashboard を定義。
-      旣存 IaC state の讀み取りで 403 となるため、認可された operator による plan/apply と表示確認が殘る。
-      state を使わずに dashboard を直接作成すると IaC drift になるため、直接作成はしてゐない。
+      2026-12-29 JST に operator が旣存 state へ適用。Cloud Monitoring API の read-only describe で
+      `Martian resource usage` と Cloud Run request / 5xx、CPU / memory、Firebase Hosting sent bytes の
+      3 widget を確認。5xx に point がない場合は series が空になる。表示定義を確認し、IAM や state は變更してゐない。
 - [x] 認證なし API と Cloud Run の直接 URL を含む濫用對策を決める。
       公開 API は認證なしのまま維持し、Cloud Run の最大2 instance・concurrency 20 を容量制禦として
       使ふが、rate limit / 課金上限とはみなさない。instance-local limiter は全 ingress で一貫せず、
