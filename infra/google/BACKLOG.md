@@ -112,7 +112,7 @@
       公開 repository に記錄しない。project-role を通じた bucket access も含めて用途の確認が殘る。
       權限は變更してゐない。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
-- [x] state bucket stackのoperator-only 變數fileを現行設定に合わせて整備する。
+- [x] state bucket stackのoperator-only 變數fileを現行設定に合はせて整備する。
       以前のfileはprefix・保持値が未設定で、file單獨のplanがvalidation errorになってゐた。
       2026-12-29 JST に bucket metadata と object 名から實値を確認してignored fileをmode 0600に修正し、
       一時OpenTofu data/cacheでfile單獨のread-only planがno-opとなることを確認した。
