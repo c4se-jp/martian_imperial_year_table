@@ -38,3 +38,5 @@ CloudFormation の現況を取得できる AWS operator が、実行前に inven
 確認する。詳細は [migration backlog](../google/BACKLOG.md) を参照。
 
 2026-12-28 に `8.8.8.8` の public DNS response から `martian-imperial-year-table.c4se.jp` に `hosting-site` と `google-site-verification` の TXT があることを確認した。TXT values は記錄せず、これは authoritative Route 53 inventory の代はりにはならない。
+
+2026-12-29 に `8.8.8.8` で `c4se.jp` の NS を引き、AWS DNS への委任を確認した。同 resolver で本番 hostname は Firebase Hosting の A address を返し、AAAA は返さなかった。CDK source には CloudFront alias の A/AAAA record 定義が残るが、公開 DNS 応答と異なるため、source 定義だけで現行 record を判断しない。AWS、DNS record、CloudFormation state は変更していない。

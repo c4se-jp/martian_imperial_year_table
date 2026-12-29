@@ -175,7 +175,11 @@
 - [ ] AWS を切り戾し先として保持する期限を決める。
 - [ ] CloudFront、API Gateway、Lambda、S3、Secrets Manager、Synthetics Canary 等の
       依存・費用・保持データを確認し、Google Cloud 側の監視が整ってから停止・削除を判斷する。
-- [ ] Route 53 は本番 DNS に使用中のため、舊アプリ資源と區別する。
+- [x] Route 53 を本番 DNS として舊アプリ資源から區別する。
+      2026-12-29 に 8.8.8.8 で `c4se.jp` の委任先が AWS DNS、サイトの A 応答が Firebase Hosting、
+      AAAA 応答がないことを確認。CDK source の CloudFront alias record は Retain 設定付きで殘るが、
+      現行の公開 DNS 応答とは異なる。AWS や DNS record は変更してゐない。
+      現行 record inventory と CDK からの安全な detach は別項目で未完了。
 
 ## 後囘し
 
