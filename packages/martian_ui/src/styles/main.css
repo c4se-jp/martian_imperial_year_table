@@ -53,7 +53,7 @@ body {
   font-weight: bold;
 }
 
-.navbar-dropdown[hidden] {
+.navbar .navbar-dropdown[hidden] {
   display: none;
 }
 

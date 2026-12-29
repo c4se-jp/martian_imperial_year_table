@@ -11,10 +11,12 @@
     "build": "npm run -w imperial_calendar build && npm run -w calendar_svg build && npm run -w martian_api build && npm run -w martian_ui build",
     "lint": "npm run --workspaces lint",
     "test": "npm run --workspaces test",
+    "test:browser": "playwright test",
     "test:gha": "yamllint .github/workflows/ && actionlint && ghalint run && zizmor .",
     "format": "oxfmt packages/"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.1.1",
     "oxfmt": "^0.84.0",
     "typescript": "^7.0.2",

@@ -4,6 +4,7 @@ __target__
 deployments/*/secret
 dist
 node_modules
+/test-results/
 src/**/*.d.ts
 src/**/*.js
 .terraform/
