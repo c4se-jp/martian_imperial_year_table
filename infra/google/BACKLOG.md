@@ -98,9 +98,7 @@
 - [x] 本番 state bucket の lifecycle 保持設定と專用 stack state の一致を確認する。
       2026-12-28 に versioning 有效・7 日 soft delete・noncurrent 化後 90 日かつ
       新しい世代が 10 個以上の lifecycle 條件を確認。專用 stack の state に resource があり、
-      90/10/604800 を CLI 變數で渡した OpenTofu plan は no-op。operator-only 變數 file は
-      prefix・保持値が未設定のままで、變數 file のみを使ふ plan は validation error になる。
-      file は變更してゐない。Cloud Audit Log には 2026-12-22 15:05 UTC の
+      90/10/604800 を CLI 變數で渡した OpenTofu plan は no-op。Cloud Audit Log には 2026-12-22 15:05 UTC の
       Terraform user agent による bucket update が記錄されてゐる。
       PR #701 作成（15:50 UTC）より前の更新だが、監査 event に request detail がなく、
       この更新が lifecycle rule を設定したものかは斷定できない。現在の設定と state は一致し、再 apply は不要。
@@ -112,8 +110,14 @@
       `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。2026-12-28 の IAM 讀み取りでは、
       effective access と principal の必要性を讀み取りで調査したが、identity-level の詳細は
       公開 repository に記錄しない。project-role を通じた bucket access も含めて用途の確認が殘る。
-      權限は變更してゐない。operator-only 變數 file の整備も未完了。
+      權限は變更してゐない。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
+- [x] state bucket stackのoperator-only 變數fileを現行設定に合はせて整備する。
+      以前のfileはprefix・保持値が未設定で、file單獨のplanがvalidation errorになってゐた。
+      2026-12-29 JST に bucket metadata と object 名から實値を確認してignored fileをmode 0600に修正し、
+      一時OpenTofu data/cacheでfile單獨のread-only planがno-opとなることを確認した。
+      applyやbucket設定變更はしてゐない。
+      實値はpublic repositoryに記錄しない。
 - [x] production state と分離した dummy state・一時 GCS bucket でgeneration復元とstale preconditionを確認する。
       2026-12-29 JST に `terraform_data` のみを使ふ隔離 OpenTofu configuration からstateを作成し、
       versioningを有效にした隔離bucketへ2世代を保存。古い世代をgeneration指定で讀み、
