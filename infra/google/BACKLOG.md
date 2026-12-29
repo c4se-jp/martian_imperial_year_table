@@ -105,13 +105,11 @@
 - [x] 本番 state bucket・project の直接 IAM binding を讀み、公開 member がないことを確認。
       2026-12-28 に bucket/project とも `allUsers`・`allAuthenticatedUsers` の直接付與なしを確認。
       project に folder・organization の親 resource はない。
-- [ ] state bucket の實效權限・principal の必要性を監査する。
-      bucket には legacy bucket/object role と `roles/storage.objectAdmin`、project には
-      `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。2026-12-28 の IAM 讀み取りでは、
-      effective access と principal の必要性を讀み取りで調査したが、identity-level の詳細は
-      公開 repository に記錄しない。project-role を通じた bucket access も含めて用途の確認が殘る。
-      權限は變更してゐない。
-      手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
+- [x] state bucketのIAMをread-onlyで棚卸しする。
+      2026-12-29 JST にIAM policyと利用可能な監査情報を確認したが、principalの未使用は判斷できなかった。
+      identity-level detailsは公開repositoryに記錄せず、IAMは變更してゐない。
+- [ ] state bucketのeffective principalの必要性を確認し、權限を最小化する。
+      principalの利用目的と必要なaccessを確認してから變更可否を決める。手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [x] state bucket stackのoperator-only 變數fileを現行設定に合はせて整備する。
       以前のfileはprefix・保持値が未設定で、file單獨のplanがvalidation errorになってゐた。
       2026-12-29 JST に bucket metadata と object 名から實値を確認してignored fileをmode 0600に修正し、
