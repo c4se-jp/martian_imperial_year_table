@@ -78,7 +78,13 @@ Cloud Storage のgeneration復元、復元後plan、競合拒否は、次の手�
 `terraform_data` resourceだけを使ひ、Cloud resourceは作成しない。soft deleteを無効にし、
 演習後はobjectの全世代とbucketを削除する。
 
+實行には `gcloud` CLI、OpenTofu、Python 3、`cmp`、`grep` が必要。gcloudは指定projectで
+一時bucketの作成・versioning更新・削除とobjectの讀み書きができる權限で認証する。
+`RECOVERY_BUCKET` は既存bucketと重ならない一意な名前を使ふ。全體をsubshellで實行するため、
+貼り付け時の `exit` は呼び出し元shellを終了しない。
+
 ```sh
+(
 set -eu
 : "${PROJECT_ID:?Set the isolated test project}"
 : "${REGION:?Set the test bucket region}"
@@ -167,6 +173,10 @@ gcloud storage cp --if-generation-match="$V2_GENERATION" \
   "${STATE_URI}#${V1_GENERATION}" "$STATE_URI"
 gcloud storage cat "$STATE_URI" > "${TOFU_DIR}/terraform.tfstate"
 cmp -s "${STATE_DIR}/old.tfstate" "${TOFU_DIR}/terraform.tfstate"
+RESTORED_GENERATION="$(gcloud storage objects describe "$STATE_URI" \
+  --format='value(generation)')"
+printf 'dummy object generations: old=%s current-before-restore=%s restored=%s\n' \
+  "$V1_GENERATION" "$V2_GENERATION" "$RESTORED_GENERATION"
 
 # 古いstateに現在のconfigurationを適用した場合のplan差分を確認する。
 (
@@ -191,7 +201,7 @@ if gcloud storage cp --if-generation-match="$V2_GENERATION" \
   exit 1
 fi
 grep -Eiq '412|precondition|conditionNotMet|condition not met' "$ERROR_FILE"
-
+)
 ```
 
 正常終了・失敗・中斷時にtrapで一時objectの全世代、bucket、local stateを削除する。

@@ -118,7 +118,8 @@
       2026-12-29 JST に `terraform_data` のみを使ふ隔離 OpenTofu configuration からstateを作成し、
       versioningを有効にした隔離bucketへ2世代を保存。古い世代をgeneration指定で讀み、
       現行generationとの一致條件を付けて復元できること、
-      古いgenerationを使ふ stale precondition が拒否されることを確認した。
+      古いgenerationを使ふ stale precondition が拒否されることを確認した。dummy objectの世代は
+      `1798513282173156`・`1798513284209498`・復元後の`1798513287009981`。
       演習用objectの全世代と一時bucketは削除済み。production state・bucket・resourceは使用・變更してゐない。
 - [x] 隔離演習用のTerraform configurationでgeneration復元後のplan差分を確認する。
       2026-12-29 JST に古いstateを復元した後のplanが、隔離 `terraform_data` 1件のupdateのみであることを確認。
