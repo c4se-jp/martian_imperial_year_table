@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   pullfrog:
+    # Pullfrog アプリによる PR 自動 dispatch は承認を迂回するため、人間の手動実行だけを許可する。
+    if: github.actor != 'pullfrog[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
