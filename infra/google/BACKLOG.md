@@ -113,8 +113,10 @@
       權限は變更してゐない。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [x] state bucket stackのoperator-only 變數fileを現行設定に合わせて整備する。
-      2026-12-29 JST に bucket metadata と object 名から實値を確認し、ignored fileをmode 0600に修正。
-      一時OpenTofu data/cacheを使ったread-only planはno-op。applyやbucket設定變更はしてゐない。
+      以前のfileはprefix・保持値が未設定で、file單獨のplanがvalidation errorになってゐた。
+      2026-12-29 JST に bucket metadata と object 名から實値を確認してignored fileをmode 0600に修正し、
+      一時OpenTofu data/cacheでfile單獨のread-only planがno-opとなることを確認した。
+      applyやbucket設定變更はしてゐない。
       實値はpublic repositoryに記錄しない。
 - [x] production state と分離した dummy state・一時 GCS bucket でgeneration復元とstale preconditionを確認する。
       2026-12-29 JST に `terraform_data` のみを使ふ隔離 OpenTofu configuration からstateを作成し、
