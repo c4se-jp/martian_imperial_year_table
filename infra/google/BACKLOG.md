@@ -45,7 +45,12 @@
       2026-12-28 の Monitoring API 讀み取りでは UI・REST の SLO service と
       各 99%、rolling 30 日の objective を確認。12 月21日の service 一覽は適用前の履歷であり、
       現在は2 service/2 SLOが存在する。30日分の測定履歷と alert 異常通知の檢證は殘る。
-- [ ] SLOの缺損入力・集約停止alertが意圖的な異常を通知すること、メール遷移、外部報吿前の失敗閾値を確認する。
+- [x] 本番のSLO alert設定をOpenTofu定義と讀み取りで照合する。
+      2026-12-29 JST にUI・RESTの設定が定義と一致することを確認。
+      異常遷移・復舊・メール受信の實動作は未確認。
+- [ ] SLOの缺損入力・集約停止alertの意圖的な異常遷移と復舊、メール受信を確認し、
+      外部報吿前の失敗閾値を判斷する。本番Schedulerの一時停止による試驗は、監視停止時閒と
+      復舊方法を含む作業計劃を立てるまで未實施。實動作試驗後、通知とデータ補完を確認する。
 - [ ] 變換畫面、七曜表、月送り、SVG ダウンロード、REST、GraphQL、MCP の
       合成監視と通知を用意する。通常の uptime check はブラウザー操作を檢證しない。
       REST・GraphQL・MCP の固定入力の變換檢查を手動實行できるやうにした。
@@ -170,7 +175,11 @@
 - [ ] AWS を切り戾し先として保持する期限を決める。
 - [ ] CloudFront、API Gateway、Lambda、S3、Secrets Manager、Synthetics Canary 等の
       依存・費用・保持データを確認し、Google Cloud 側の監視が整ってから停止・削除を判斷する。
-- [ ] Route 53 は本番 DNS に使用中のため、舊アプリ資源と區別する。
+- [x] Route 53 を本番 DNS として舊アプリ資源から區別する。
+      2026-12-29 に 8.8.8.8 で `c4se.jp` の委任先が AWS DNS、サイトの A 應答が Firebase Hosting、
+      AAAA 應答がないことを確認。CDK source の CloudFront alias record は Retain 設定附きで殘るが、
+      現行の公開 DNS 應答とは異なる。AWS や DNS record は變更してゐない。
+      現行 record inventory と CDK からの安全な detach は別項目で未完了。
 
 ## 後囘し
 
