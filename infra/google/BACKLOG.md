@@ -115,13 +115,15 @@
       權限は變更してゐない。operator-only 變數 file の整備も未完了。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [x] production state と分離した dummy state・一時 GCS bucket でgeneration復元とstale preconditionを確認する。
-      2026-12-29 JST に versioning を有効にした隔離 bucket へ dummy state の2世代を保存。
-      古い世代をgeneration指定で讀み、現行generationとの一致條件を付けて復元できること、
+      2026-12-29 JST に `terraform_data` のみを使ふ隔離 OpenTofu configuration からstateを作成し、
+      versioningを有効にした隔離bucketへ2世代を保存。古い世代をgeneration指定で讀み、
+      現行generationとの一致條件を付けて復元できること、
       古いgenerationを使ふ stale precondition が拒否されることを確認した。
       演習用objectの全世代と一時bucketは削除済み。production state・bucket・resourceは使用・變更してゐない。
-- [ ] 隔離演習用の完全なTerraform configurationを用意し、generation復元後のplan差分を確認する。
-      空のdummy stateでは實resourceとの差分を檢證できないため、[STATE-RECOVERY.md](STATE-RECOVERY.md)の
-      手順に從ひ、productionから分離したconfigurationとresourceで確認する。
+- [x] 隔離演習用のTerraform configurationでgeneration復元後のplan差分を確認する。
+      2026-12-29 JST に古いstateを復元した後のplanが、隔離 `terraform_data` 1件のupdateのみであることを確認。
+      planにCloud API resourceの変更は含まれず、演習用bucketは終了後に削除した。
+      手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
       2026-12-28 に resource-level IAM と workflow の操作を照合。2026-12-29 JST の read-only audit で
       project・resource scope の直接權限を workflow の操作と照合した。identity-level の割當先、role 名、
