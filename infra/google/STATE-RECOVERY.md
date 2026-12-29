@@ -72,3 +72,138 @@ state object prefix、保持條件、soft delete期閒はoperator-onlyの變數�
 復元手順を確認する際は、production bucketから分離した一時bucketとdummy stateを使ふ。
 古いgenerationの復元、復元後planの差分、古いgeneration preconditionによる競合拒否を確認する。
 production stateやresourceを演習に使わない。
+
+Cloud Storage のgeneration復元、復元後plan、競合拒否は、次の手順で確認できる。bucket名は
+一時用の一意な名前を指定し、`PROJECT_ID`・`REGION` はprivateな環境から渡す。OpenTofuの
+`terraform_data` resourceだけを使ひ、Cloud resourceは作成しない。soft deleteを無效にし、
+演習後はobjectの全世代とbucketを削除する。
+
+實行には `gcloud` CLI、OpenTofu、Python 3、`cmp`、`grep` が必要。gcloudは指定projectで
+一時bucketの作成・versioning更新・削除とobjectの讀み書きができる權限で認證する。
+`RECOVERY_BUCKET` は旣存bucketと重ならない一意な名前を使ふ。全體をsubshellで實行するため、
+貼り付け時の `exit` は呼び出し元shellを終了しない。
+
+```sh
+(
+set -eu
+: "${PROJECT_ID:?Set the isolated test project}"
+: "${REGION:?Set the test bucket region}"
+: "${RECOVERY_BUCKET:?Set a unique temporary bucket name}"
+STATE_DIR="$(mktemp -d)"
+TOFU_DIR="${STATE_DIR}/tofu"
+OBJECT="dummy/exercise.tfstate"
+STATE_URI="gs://${RECOVERY_BUCKET}/${OBJECT}"
+EXERCISE_ID="$(python3 -c 'import secrets; print(secrets.token_hex(6))')"
+BUCKET_CREATED=0
+
+cleanup() {
+  cleanup_status=$?
+  trap - EXIT
+  set +e
+  if [ "$BUCKET_CREATED" = 1 ]; then
+    gcloud storage rm --quiet --all-versions "$STATE_URI" >/dev/null 2>&1
+    gcloud storage buckets delete --quiet "gs://${RECOVERY_BUCKET}" >/dev/null 2>&1
+    if gcloud storage buckets describe "gs://${RECOVERY_BUCKET}" >/dev/null 2>&1; then
+      echo "cleanup incomplete; temporary bucket: ${RECOVERY_BUCKET}" >&2
+      cleanup_status=1
+    fi
+  fi
+  rm -rf -- "$STATE_DIR"
+  exit "$cleanup_status"
+}
+trap cleanup EXIT
+
+mkdir -p "$TOFU_DIR"
+cat > "${TOFU_DIR}/main.tf" <<'TF'
+resource "terraform_data" "exercise" {
+  input = 101
+}
+TF
+(
+  cd "$TOFU_DIR"
+  tofu init -backend=false -input=false
+  tofu apply -auto-approve -input=false
+  cp terraform.tfstate "${STATE_DIR}/v1.tfstate"
+  cat > main.tf <<'TF'
+resource "terraform_data" "exercise" {
+  input = 102
+}
+TF
+  tofu apply -auto-approve -input=false
+  cp terraform.tfstate "${STATE_DIR}/v2.tfstate"
+)
+
+if gcloud storage buckets describe "gs://${RECOVERY_BUCKET}" >/dev/null 2>&1; then
+  echo "temporary bucket already exists; choose another name" >&2
+  exit 1
+fi
+if ! gcloud storage buckets create "gs://${RECOVERY_BUCKET}" \
+  --project="$PROJECT_ID" --location="$REGION" \
+  --uniform-bucket-level-access --public-access-prevention \
+  --soft-delete-duration=0 \
+  --labels="purpose=state-recovery-exercise,exercise_id=${EXERCISE_ID}"; then
+  if [ "$(gcloud storage buckets describe "gs://${RECOVERY_BUCKET}" \
+    --format='value(labels.exercise_id)' 2>/dev/null || true)" = "$EXERCISE_ID" ]; then
+    BUCKET_CREATED=1
+  fi
+  exit 1
+fi
+BUCKET_CREATED=1
+gcloud storage buckets update "gs://${RECOVERY_BUCKET}" --versioning
+
+gcloud storage cp --if-generation-match=0 "${STATE_DIR}/v1.tfstate" "$STATE_URI"
+V1_GENERATION="$(gcloud storage objects describe "$STATE_URI" \
+  --format='value(generation)')"
+gcloud storage cp --if-generation-match="$V1_GENERATION" \
+  "${STATE_DIR}/v2.tfstate" "$STATE_URI"
+V2_GENERATION="$(gcloud storage objects describe "$STATE_URI" \
+  --format='value(generation)')"
+
+# 古い世代を讀み、stateの構造とdummy resourceを檢證する。
+gcloud storage cat "${STATE_URI}#${V1_GENERATION}" > "${STATE_DIR}/old.tfstate"
+python3 - "${STATE_DIR}/old.tfstate" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    state = json.load(f)
+assert state.get("version") == 4
+assert any(r.get("type") == "terraform_data" for r in state.get("resources", []))
+PY
+# V2が現行であることを條件に、V1の內容を新しい現行世代として復元する。
+gcloud storage cp --if-generation-match="$V2_GENERATION" \
+  "${STATE_URI}#${V1_GENERATION}" "$STATE_URI"
+gcloud storage cat "$STATE_URI" > "${TOFU_DIR}/terraform.tfstate"
+cmp -s "${STATE_DIR}/old.tfstate" "${TOFU_DIR}/terraform.tfstate"
+RESTORED_GENERATION="$(gcloud storage objects describe "$STATE_URI" \
+  --format='value(generation)')"
+printf 'dummy object generations: old=%s current-before-restore=%s restored=%s\n' \
+  "$V1_GENERATION" "$V2_GENERATION" "$RESTORED_GENERATION"
+
+# 古いstateに現在のconfigurationを適用した場合のplan差分を確認する。
+(
+  cd "$TOFU_DIR"
+  tofu plan -refresh=false -input=false -out="${STATE_DIR}/recovery.plan"
+  tofu show -json "${STATE_DIR}/recovery.plan" > "${STATE_DIR}/recovery-plan.json"
+)
+python3 - "${STATE_DIR}/recovery-plan.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    changes = json.load(f).get("resource_changes", [])
+assert len(changes) == 1
+assert changes[0].get("address") == "terraform_data.exercise"
+assert changes[0].get("change", {}).get("actions") == ["update"]
+PY
+
+# 復元後の現行generationはV2と異なるため、この古い條件はHTTP 412となる。
+ERROR_FILE="${STATE_DIR}/stale-error"
+if gcloud storage cp --if-generation-match="$V2_GENERATION" \
+  "${STATE_URI}#${V1_GENERATION}" "$STATE_URI" >"$ERROR_FILE" 2>&1; then
+  echo "stale generation precondition unexpectedly succeeded" >&2
+  exit 1
+fi
+grep -Eiq '412|precondition|conditionNotMet|condition not met' "$ERROR_FILE"
+)
+```
+
+正常終了・失敗・中斷時にtrapで一時objectの全世代、bucket、local stateを削除する。
+cleanupが失敗した場合は表示されたbucket名を使ひ、削除と不存在を手動で確認する。
+production state・bucket・resourceを演習に使はない。

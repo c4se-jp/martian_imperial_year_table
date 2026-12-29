@@ -107,12 +107,23 @@
 - [x] 本番 state bucket・project の直接 IAM binding を讀み、公開 member がないことを確認。
       2026-12-28 に bucket/project とも `allUsers`・`allAuthenticatedUsers` の直接付與なしを確認。
       project に folder・organization の親 resource はない。
-- [ ] state bucket の實效權限・principal の必要性を監査し、復舊手順を演習する。
+- [ ] state bucket の實效權限・principal の必要性を監査する。
       bucket には legacy bucket/object role と `roles/storage.objectAdmin`、project には
       `roles/storage.admin`・`roles/editor`・`roles/owner` などがある。2026-12-28 の IAM 讀み取りでは、
       effective access と principal の必要性を讀み取りで調査したが、identity-level の詳細は
       公開 repository に記錄しない。project-role を通じた bucket access も含めて用途の確認が殘る。
-      權限は變更してゐない。operator-only 變數 file の整備と隔離 GCS bucket での復舊演習も未完了。
+      權限は變更してゐない。operator-only 變數 file の整備も未完了。
+      手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
+- [x] production state と分離した dummy state・一時 GCS bucket でgeneration復元とstale preconditionを確認する。
+      2026-12-29 JST に `terraform_data` のみを使ふ隔離 OpenTofu configuration からstateを作成し、
+      versioningを有效にした隔離bucketへ2世代を保存。古い世代をgeneration指定で讀み、
+      現行generationとの一致條件を附けて復元できること、
+      古いgenerationを使ふ stale precondition が拒否されることを確認した。dummy objectの世代は
+      `1798513282173156`・`1798513284209498`・復元後の`1798513287009981`。
+      演習用objectの全世代と一時bucketは削除濟み。production state・bucket・resourceは使用・變更してゐない。
+- [x] 隔離演習用のTerraform configurationでgeneration復元後のplan差分を確認する。
+      2026-12-29 JST に古いstateを復元した後のplanが、隔離 `terraform_data` 1件のupdateのみであることを確認。
+      planにCloud API resourceの變更は含まれず、演習用bucketは終了後に削除した。
       手順は[STATE-RECOVERY.md](STATE-RECOVERY.md)を參照。
 - [ ] デプロイ用 IAM を實際に必要な權限に絞れるか確認する。
       2026-12-28 に resource-level IAM と workflow の操作を照合。2026-12-29 JST の read-only audit で
