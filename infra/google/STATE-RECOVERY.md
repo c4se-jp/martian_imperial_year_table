@@ -75,12 +75,12 @@ production stateやresourceを演習に使わない。
 
 Cloud Storage のgeneration復元、復元後plan、競合拒否は、次の手順で確認できる。bucket名は
 一時用の一意な名前を指定し、`PROJECT_ID`・`REGION` はprivateな環境から渡す。OpenTofuの
-`terraform_data` resourceだけを使ひ、Cloud resourceは作成しない。soft deleteを無効にし、
+`terraform_data` resourceだけを使ひ、Cloud resourceは作成しない。soft deleteを無效にし、
 演習後はobjectの全世代とbucketを削除する。
 
 實行には `gcloud` CLI、OpenTofu、Python 3、`cmp`、`grep` が必要。gcloudは指定projectで
-一時bucketの作成・versioning更新・削除とobjectの讀み書きができる權限で認証する。
-`RECOVERY_BUCKET` は既存bucketと重ならない一意な名前を使ふ。全體をsubshellで實行するため、
+一時bucketの作成・versioning更新・削除とobjectの讀み書きができる權限で認證する。
+`RECOVERY_BUCKET` は旣存bucketと重ならない一意な名前を使ふ。全體をsubshellで實行するため、
 貼り付け時の `exit` は呼び出し元shellを終了しない。
 
 ```sh
@@ -168,7 +168,7 @@ with open(sys.argv[1], encoding="utf-8") as f:
 assert state.get("version") == 4
 assert any(r.get("type") == "terraform_data" for r in state.get("resources", []))
 PY
-# V2が現行であることを條件に、V1の内容を新しい現行世代として復元する。
+# V2が現行であることを條件に、V1の內容を新しい現行世代として復元する。
 gcloud storage cp --if-generation-match="$V2_GENERATION" \
   "${STATE_URI}#${V1_GENERATION}" "$STATE_URI"
 gcloud storage cat "$STATE_URI" > "${TOFU_DIR}/terraform.tfstate"
