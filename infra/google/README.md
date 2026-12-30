@@ -54,8 +54,10 @@ plan が參照する IAM・Monitoring 等の讀み取り權限が必要です。
 資源單位で付與し、固定鍵を GitHub に保存しないでください。
 
 PR では OpenTofu の format・validate と plan 檢査の test を實行します。
-本番への plan は認證後の deploy job で作成し、Cloud Run の image 更新以外の
-資源變更を檢出すると停止します。インフラ變更は別途 plan をレビューして手動適用します。
+deploy job は image を公開する前に、稼働中の digest を使ふ plan でインフラ差分を確認します。
+手動適用が必要な差分があれば、新しい digest の公開と初囘スキャンの課金を避けられます。
+公開後は新しい digest で plan を作り直し、Cloud Run の image 更新以外の資源變更を檢出すると
+停止します。インフラ變更は別途 plan をレビューして手動適用します。
 `infra/google/**` または `.github/workflows/on-push-main.yaml` のみを變更する push は
 本番 deploy workflow を起動しません。
 アプリケーションの變更も同時に含む push は通常どほり plan 檢査を通し、手動適用前の

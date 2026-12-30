@@ -94,7 +94,7 @@ jobs:
         with:
           project_id: c4se-197915
 
-      - name: 檢查濟み image digest を保存する
+      - name: 稼働中と檢查濟みの image digest を保存する
         id: previous
         run: |
           set -eu
@@ -109,6 +109,7 @@ jobs:
           live_image="$(gcloud run revisions describe "$revision" --project="$PROJECT_ID" --region="$REGION" \
             --format='value(spec.containers[0].image)')"
           case "$live_image" in *@sha256:*) ;; *) echo "::error::稼働中 image digest を取得できません"; exit 1 ;; esac
+          echo "live_image=$live_image" >> "$GITHUB_OUTPUT"
           if digest="$(gcloud artifacts docker images describe "${image_name}:keep-prod-current" \
             --project="$PROJECT_ID" --format='value(image_summary.digest)' 2>"$RUNNER_TEMP/current-tag.err")"; then
             case "$digest" in sha256:*) ;; *) echo "::error::keep-prod-current の digest を取得できません"; exit 1 ;; esac
@@ -124,24 +125,40 @@ jobs:
           fi
           echo "rollback_source=$rollback_source" >> "$GITHUB_OUTPUT"
 
+      - name: OpenTofuを設定する
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+
+      - name: image の公開前に OpenTofu の差分を確認する
+        working-directory: infra/google
+        env:
+          TF_VAR_api_image: ${{ steps.previous.outputs.live_image }}
+          TF_VAR_notification_email: ${{ secrets.MONITORING_NOTIFICATION_EMAIL }}
+        run: |
+          set -eu
+          tofu init -input=false -lockfile=readonly \
+            -backend-config="bucket=${STATE_BUCKET}" -backend-config="prefix=${STATE_PREFIX}"
+          tofu plan -input=false -out="$RUNNER_TEMP/pre-publish.tfplan"
+          tofu show -json "$RUNNER_TEMP/pre-publish.tfplan" > "$RUNNER_TEMP/pre-publish-plan.json"
+          node ../../scripts/check-deploy-plan.mjs "$RUNNER_TEMP/pre-publish-plan.json"
+
       - name: imageを公開する
         id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           image="${REGION}-docker.pkg.dev/${PROJECT_ID}/martian-api/api"
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          sh scripts/check-deploy-head.sh
           docker tag martian-api:ci "${image}:${GITHUB_SHA}"
           docker push "${image}:${GITHUB_SHA}"
           digest="$(gcloud artifacts docker images describe "${image}:${GITHUB_SHA}" \
             --project="${PROJECT_ID}" --format='value(image_summary.digest)')"
           case "$digest" in sha256:*) ;; *) echo "::error::image digest を取得できません"; exit 1 ;; esac
           echo "ref=${image}@${digest}" >> "$GITHUB_OUTPUT"
-
-      - name: OpenTofuを設定する
-        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
-        with:
-          tofu_version: 1.13.11
-          tofu_wrapper: false
 
       - name: OpenTofuのplanを確認して適用する
         working-directory: infra/google
@@ -151,8 +168,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          tofu init -input=false -lockfile=readonly \
-            -backend-config="bucket=${STATE_BUCKET}" -backend-config="prefix=${STATE_PREFIX}"
           tofu plan -input=false -out="$RUNNER_TEMP/deploy.tfplan"
           tofu show -json "$RUNNER_TEMP/deploy.tfplan" > "$RUNNER_TEMP/deploy-plan.json"
           node ../../scripts/check-deploy-plan.mjs "$RUNNER_TEMP/deploy-plan.json"
