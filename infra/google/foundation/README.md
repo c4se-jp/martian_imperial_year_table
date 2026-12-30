@@ -14,8 +14,10 @@ tofu init -input=false -lockfile=readonly \
 tofu plan -input=false \
   -var='project_id=PROJECT_ID' \
   -var='region=asia-northeast1' \
-  -var='deploy_service_account=DEPLOY_SERVICE_ACCOUNT'
+  -var='deploy_service_account=name@project.iam.gserviceaccount.com'
 ```
+
+`deploy_service_account` には完全なservice account emailを指定します。
 
 初囘applyはplanにcustom roleの作成とArtifact Registry repositoryへのmember bindingだけが
 含まれることを確認してから實行します。既存stateへのimportは不要です。
