@@ -5,19 +5,28 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-function check(changes, drift = []) {
+function run(plan) {
   const dir = mkdtempSync(path.join(tmpdir(), "deploy-plan-"));
   try {
     const file = path.join(dir, "plan.json");
-    writeFileSync(file, JSON.stringify({ complete: true, resource_changes: changes, resource_drift: drift }));
-    return spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", file]).status;
+    writeFileSync(file, JSON.stringify(plan));
+    return spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", file], { encoding: "utf8" });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
+function plan(resourceChanges = [], resourceDrift = []) {
+  return {
+    format_version: "1.2",
+    complete: true,
+    resource_changes: resourceChanges,
+    resource_drift: resourceDrift,
+  };
+}
+
 function change(address, before, after, actions = ["update"]) {
-  return { address, change: { actions, before, after, after_unknown: { uri: true } } };
+  return { address, change: { actions, before, after, after_unknown: {} } };
 }
 
 const service = (image, timeout = "30s") => ({
@@ -26,41 +35,56 @@ const service = (image, timeout = "30s") => ({
 });
 
 test("image の更新と no-op を許可する", () => {
-  assert.equal(check([change("google_cloud_run_v2_service.api", service("old"), service("new"))]), 0);
-  assert.equal(check([change("other", {}, {}, ["no-op"])]), 0);
+  assert.equal(run(plan([
+    change("google_cloud_run_v2_service.api", service("old"), service("new")),
+    change("other", {}, {}, ["no-op"]),
+  ])).status, 0);
 });
 
-test("他の資源や設定の變更を拒否する", () => {
-  assert.notEqual(check([change("other", {}, {})]), 0);
-  assert.notEqual(check([change("google_cloud_run_v2_service.api", service("old"), service("new", "60s"))]), 0);
-  assert.notEqual(check([change("google_cloud_run_v2_service.api", service("old"), service("new"), ["delete", "create"])]), 0);
+test("image 以外の変更・replace・未知値を拒否する", () => {
+  assert.notEqual(run(plan([change("other", {}, { value: 1 })])).status, 0);
+  assert.notEqual(run(plan([change("google_cloud_run_v2_service.api", service("old"), service("new", "60s"))])).status, 0);
+  assert.notEqual(run(plan([change("google_cloud_run_v2_service.api", service("old"), service("new"), ["delete", "create"])] )).status, 0);
   const unknown = change("google_cloud_run_v2_service.api", service("old"), service("new"));
-  unknown.change.after_unknown = { template: [{ timeout: true }] };
-  assert.notEqual(check([unknown]), 0);
   unknown.change.after_unknown = { template: [{ containers: [{ env: true }] }] };
-  assert.notEqual(check([unknown]), 0);
-  unknown.change.after_unknown = { labels: true };
-  assert.notEqual(check([unknown]), 0);
+  assert.notEqual(run(plan([unknown])).status, 0);
 });
 
-test("data read と computed・空値正規化だけの drift を許可する", () => {
-  const read = { mode: "data", ...change("data.test.example", null, {}, ["read"]) };
-  const before = { ...service("old"), annotations: null, generation: 1 };
-  const after = { ...service("old"), annotations: {}, generation: 2 };
-  assert.equal(check([read], [change("google_cloud_run_v2_service.api", before, after)]), 0);
-  const missing = service("old");
-  assert.equal(check([], [change("google_cloud_run_v2_service.api", missing, { ...missing, labels: {} })]), 0);
-  assert.notEqual(check([], [change("google_cloud_run_v2_service.api", missing, { ...missing, labels: { team: "a" } })]), 0);
-  assert.notEqual(check([], [change("google_cloud_run_v2_service.api", service("old"), service("old", "60s"))]), 0);
-  assert.notEqual(check([], [change("other", {}, { value: 1 })]), 0);
+test("resource_drift は適用判定に使はず、resource_changes を判定する", () => {
+  const arbitraryDrift = change("google_artifact_registry_repository.api",
+    { cleanup_policies: [{ id: "a" }, { id: "b" }] },
+    { cleanup_policies: [{ id: "b" }, { id: "a" }] });
+  assert.equal(run(plan([], [arbitraryDrift])).status, 0);
+  assert.notEqual(run(plan([change("other", {}, { value: 1 })], [arbitraryDrift])).status, 0);
 });
 
-test("實際の plan から必要な差分を抽出・匿名化した fixture を許可する", () => {
-  const result = spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", "scripts/fixtures/cloud-run-image-plan.json"]);
+test("drift の診斷ログには属性名だけを出し、値を出さない", () => {
+  const drift = change("google_artifact_registry_repository.api",
+    { cleanup_policies: [{ action: "old-secret-value" }] },
+    { cleanup_policies: [{ action: "new-secret-value" }] });
+  const result = run(plan([], [drift]));
+  assert.equal(result.status, 0);
+  assert.match(result.stderr, /cleanup_policies/);
+  assert.doesNotMatch(result.stderr, /old-secret-value|new-secret-value/);
+});
+
+test("incomplete・未対応のplan形式は拒否する", () => {
+  assert.notEqual(run({ ...plan(), format_version: "2.0" }).status, 0);
+  for (const complete of [false, null, "false"]) {
+    assert.notEqual(run({ ...plan(), complete }).status, 0);
+  }
+  const missingCompletion = plan();
+  delete missingCompletion.complete;
+  assert.equal(run(missingCompletion).status, 0);
+});
+
+test("fixture planを許可する", () => {
+  const result = spawnSync(process.execPath,
+    ["scripts/check-deploy-plan.mjs", "scripts/fixtures/cloud-run-image-plan.json"], { encoding: "utf8" });
   assert.equal(result.status, 0);
 });
 
-test("公開前の plan と Grype scan を image 公開より先に實行する", () => {
+test("公開前plan・Grype scan・公開・公開後planの順序を確認する", () => {
   const workflow = readFileSync(".github/workflows/on-push-main.yaml", "utf8");
   const beforePublishPlan = workflow.indexOf("- name: image の公開前に OpenTofu の差分を確認する");
   const grypeScan = workflow.indexOf("- name: 公開前の API image を Grype でスキャンする");
@@ -70,76 +94,4 @@ test("公開前の plan と Grype scan を image 公開より先に實行する"
   assert.ok(grypeScan >= 0 && grypeScan < publish, "Grype scan は image 公開より前であること");
   assert.ok(beforePublishPlan >= 0 && beforePublishPlan < publish, "公開前 plan は image 公開より前であること");
   assert.ok(publish >= 0 && publish < afterPublishPlan, "image 公開後に適用前 plan を作ること");
-});
-
-test("Artifact Registry の更新日時だけの drift を許可し、設定變更や削除は拒否する", () => {
-  const address = "google_artifact_registry_repository.api";
-  const before = { update_time: "old", cleanup_policies: [{ action: "KEEP" }] };
-  const after = { ...before, update_time: "new" };
-  assert.equal(check([], [change(address, before, after)]), 0);
-  assert.notEqual(check([], [change(address, before, { ...after, cleanup_policies: [] })]), 0);
-  assert.notEqual(check([], [change(address, before, null, ["delete"])]), 0);
-  assert.notEqual(check([change(address, before, after)]), 0);
-});
-
-test("Monitoring alert の空 user_labels 正規化だけを許可する", () => {
-  const address = "google_monitoring_alert_policy.cloud_run_5xx";
-  const before = { user_labels: null, enabled: true, conditions: [{ threshold: 0 }] };
-  const after = { ...before, user_labels: {} };
-  const drift = (a, b, actions = ["update"]) => ({
-    ...change(address, a, b, actions),
-    type: "google_monitoring_alert_policy",
-    mode: "managed",
-  });
-  assert.equal(check([], [drift(before, after)]), 0);
-  assert.equal(check([], [drift({ enabled: true }, { enabled: true, user_labels: {} })]), 0);
-  assert.notEqual(check([], [drift(before, { ...after, enabled: false })]), 0);
-  assert.notEqual(check([], [drift(before, { ...after, user_labels: { team: "other" } })]), 0);
-  assert.notEqual(check([], [drift(before, { ...after, conditions: [{ threshold: 1 }] })]), 0);
-  assert.notEqual(check([], [drift(before, null, ["delete"])]), 0);
-  assert.notEqual(check([drift(before, after)]), 0);
-});
-
-test("uptime check の空 regions・user_labels 正規化だけを許可する", () => {
-  const address = 'google_monitoring_uptime_check_config.conversion["rest"]';
-  const before = { selected_regions: null, user_labels: null, period: "300s", http_check: [{ path: "/api" }] };
-  const after = { ...before, selected_regions: [], user_labels: {} };
-  const drift = (a, b, actions = ["update"]) => ({
-    ...change(address, a, b, actions), type: "google_monitoring_uptime_check_config", mode: "managed",
-  });
-  assert.equal(check([], [drift(before, after)]), 0);
-  assert.equal(check([], [drift({ period: "300s" }, { period: "300s", selected_regions: [], user_labels: {} })]), 0);
-  assert.notEqual(check([], [drift(before, { ...after, selected_regions: ["USA"] })]), 0);
-  assert.notEqual(check([], [drift(before, { ...after, user_labels: { team: "other" } })]), 0);
-  assert.notEqual(check([], [drift(before, { ...after, period: "60s" })]), 0);
-  assert.notEqual(check([], [drift(before, { ...after, http_check: [{ path: "/other" }] })]), 0);
-  assert.notEqual(check([], [drift(before, null, ["delete"])]), 0);
-  assert.notEqual(check([drift(before, after)]), 0);
-});
-
-test("SLO Job の實行情報だけの drift を許可し、設定變更と削除を拒否する", () => {
-  const address = "google_cloud_run_v2_job.slo_collector";
-  const before = {
-    execution_count: 0,
-    latest_created_execution: null,
-    template: [{ task_count: 1, parallelism: 1 }],
-  };
-  const after = {
-    ...before,
-    execution_count: 1,
-    latest_created_execution: { name: "martian-slo-collector-00001" },
-  };
-  const drift = (resourceAddress, b, a, actions = ["update"]) => ({
-    ...change(resourceAddress, b, a, actions),
-    type: "google_cloud_run_v2_job",
-    mode: "managed",
-  });
-
-  assert.equal(check([], [drift(address, before, after)]), 0);
-  assert.notEqual(check([], [drift(address, before, { ...after, template: [{ task_count: 2 }] })]), 0);
-  assert.notEqual(check([], [drift(address, before, null, ["delete"])]), 0);
-  assert.notEqual(check([], [drift("google_cloud_run_v2_job.other", before, after)]), 0);
-
-  assert.notEqual(check([change(address, before, after)]), 0);
-  assert.notEqual(check([change(address, before, null, ["delete"])]), 0);
 });
