@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -58,6 +58,18 @@ test("data read と computed・空値正規化だけの drift を許可する", 
 test("實際の plan から必要な差分を抽出・匿名化した fixture を許可する", () => {
   const result = spawnSync(process.execPath, ["scripts/check-deploy-plan.mjs", "scripts/fixtures/cloud-run-image-plan.json"]);
   assert.equal(result.status, 0);
+});
+
+test("公開前の plan と Grype scan を image 公開より先に實行する", () => {
+  const workflow = readFileSync(".github/workflows/on-push-main.yaml", "utf8");
+  const beforePublishPlan = workflow.indexOf("- name: image の公開前に OpenTofu の差分を確認する");
+  const grypeScan = workflow.indexOf("- name: 公開前の API image を Grype でスキャンする");
+  const publish = workflow.indexOf("- name: imageを公開する");
+  const afterPublishPlan = workflow.indexOf("- name: OpenTofuのplanを確認して適用する");
+
+  assert.ok(grypeScan >= 0 && grypeScan < publish, "Grype scan は image 公開より前であること");
+  assert.ok(beforePublishPlan >= 0 && beforePublishPlan < publish, "公開前 plan は image 公開より前であること");
+  assert.ok(publish >= 0 && publish < afterPublishPlan, "image 公開後に適用前 plan を作ること");
 });
 
 test("Artifact Registry の更新日時だけの drift を許可し、設定變更や削除は拒否する", () => {

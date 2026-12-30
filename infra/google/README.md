@@ -54,8 +54,10 @@ plan が參照する IAM・Monitoring 等の讀み取り權限が必要です。
 資源單位で付與し、固定鍵を GitHub に保存しないでください。
 
 PR では OpenTofu の format・validate と plan 檢査の test を實行します。
-本番への plan は認證後の deploy job で作成し、Cloud Run の image 更新以外の
-資源變更を檢出すると停止します。インフラ變更は別途 plan をレビューして手動適用します。
+deploy job は image を公開する前に、稼働中の digest を使ふ plan でインフラ差分を確認します。
+手動適用が必要な差分があれば、新しい digest の公開と初囘スキャンの課金を避けられます。
+公開後は新しい digest で plan を作り直し、Cloud Run の image 更新以外の資源變更を檢出すると
+停止します。インフラ變更は別途 plan をレビューして手動適用します。
 `infra/google/**` または `.github/workflows/on-push-main.yaml` のみを變更する push は
 本番 deploy workflow を起動しません。
 アプリケーションの變更も同時に含む push は通常どほり plan 檢査を通し、手動適用前の
@@ -77,6 +79,31 @@ digest には事前に `keep-` tag を附けてください。cleanup は非同�
 main の deploy workflow は全 smoke check の成功後に、確認濟み current と直前の rollback digest の
 keep tag を更新します。
 tag 移動の規則は[image retention 記錄](IMAGE-RETENTION.md)にまとめています。
+
+## イメージの脆弱性スキャン
+
+本番 deploy workflow は公開前の API image を Grype でスキャンし、結果を GitHub Actions の
+ログに出します。脆弱性の檢出は報吿し、スキャン自體が失敗した場合は公開を停止します。
+手許で確認する場合は、Docker と [Grype](https://oss.anchore.com/docs/guides/vulnerability/getting-started/)
+を使ひます。CI と同じ Linux amd64 のイメージをビルドして、公開前に檢査できます。
+
+```sh
+docker build --platform linux/amd64 -f Dockerfile.google -t martian-api:local .
+grype docker:martian-api:local
+```
+
+稼働中のイメージを新しい脆弱性データベースで再檢査するには、Artifact Registry の讀み取り權限で
+認證し、Cloud Run の稼働中 revision の digest を指定します。
+
+```sh
+gcloud auth configure-docker asia-northeast1-docker.pkg.dev
+grype --platform linux/amd64 "registry:${IMAGE_REF}"
+```
+
+`IMAGE_REF` は Registry の完全なイメージ參照に `@sha256:…` を附けたものです。
+Grype のスキャンに Google Cloud のスキャン課金は發生しません。
+Artifact Registry の自動スキャンを停止する場合は、公開後に判明した脆弱性を
+拾ふため、稼働中 digest の定期的な再スキャンが必要です。
 
 ## 手動デプロイ
 
@@ -224,6 +251,7 @@ core module の import を檢證します。
 gcloud auth configure-docker asia-northeast1-docker.pkg.dev --quiet
 docker build --platform linux/amd64 -f Dockerfile.slo \
   -t asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION .
+grype docker:asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION
 docker push asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION
 gcloud artifacts docker images describe \
   asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION \
