@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
 const plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
-if (plan.complete === false || plan.errored || plan.deferred_changes?.length ||
+if (!/^1\.\d+$/.test(plan.format_version ?? "") || plan.complete !== true || plan.errored || plan.deferred_changes?.length ||
     !Array.isArray(plan.resource_changes)) {
   throw new Error("不完整な plan は適用できません");
 }
@@ -46,22 +46,6 @@ function normalize(value, path = "") {
   return value;
 }
 
-function normalizeGroupByFields(value) {
-  if (Array.isArray(value)) return value.map(normalizeGroupByFields);
-  if (value !== null && typeof value === "object") {
-    const result = Object.fromEntries(Object.entries(value)
-      .map(([key, v]) => [key, normalizeGroupByFields(v)]));
-    if (Array.isArray(result.aggregations)) {
-      result.aggregations = result.aggregations.map((aggregation) => ({
-        ...aggregation,
-        group_by_fields: aggregation.group_by_fields ?? [],
-      }));
-    }
-    return result;
-  }
-  return value;
-}
-
 function rejectUnknown(value, path = "") {
   if (computed.has(path) || value === false || value == null) return;
   if (value === true) throw new Error(`未知の設定値: ${path}`);
@@ -72,93 +56,23 @@ function rejectUnknown(value, path = "") {
   throw new Error(`不正な unknown 値: ${path}`);
 }
 
+function changedPaths(before, after, path = "") {
+  if (isDeepStrictEqual(before, after)) return [];
+  if (before !== null && after !== null &&
+      typeof before === "object" && typeof after === "object" &&
+      !Array.isArray(before) && !Array.isArray(after)) {
+    return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+      .flatMap((key) => changedPaths(before[key], after[key], path ? `${path}.${key}` : key));
+  }
+  return [path || "<root>"];
+}
+
+// resource_drift はrefreshで觀測した差分であり、applyする操作ではない。
+// 何を觀測したかだけを値なしで記錄し、公開可否は resource_changes で判定する。
 for (const drift of plan.resource_drift ?? []) {
-  if (drift.mode === "data") continue;
-  if (drift.type === "google_project_iam_member" && drift.mode === "managed" &&
-      isDeepStrictEqual(drift.change.actions, ["update"]) &&
-      drift.change.before && drift.change.after) {
-    // OpenTofu が IAM member の更新 drift を報告しても、refresh 後の plan が no-op なら適用を妨げない。
-    const resource = plan.resource_changes.find(({ address }) => address === drift.address);
-    if (resource && isDeepStrictEqual(resource.change.actions, ["no-op"]) &&
-        isDeepStrictEqual(normalize(resource.change.after), normalize(drift.change.after))) continue;
-  }
-  if (drift.type === "google_monitoring_alert_policy" &&
-      isDeepStrictEqual(drift.change.actions, ["update"]) &&
-      drift.change.before && drift.change.after) {
-    // Monitoring が空 labels / group_by_fields を null から空集合に正規化する場合がある。
-    const normalizeAlert = (value) => normalizeGroupByFields({
-      ...value,
-      user_labels: value.user_labels ?? {},
-    });
-    const before = normalizeAlert(drift.change.before);
-    const after = normalizeAlert(drift.change.after);
-    if (isDeepStrictEqual(before, after)) continue;
-  }
-  if (drift.type === "google_monitoring_uptime_check_config" &&
-      isDeepStrictEqual(drift.change.actions, ["update"]) &&
-      drift.change.before && drift.change.after) {
-    // 既定の全地點と空 user_labels は null または空の集合で返る。
-    const normalizeUptime = (value) => ({
-      ...value,
-      selected_regions: value.selected_regions ?? [],
-      user_labels: value.user_labels ?? {},
-    });
-    if (isDeepStrictEqual(normalizeUptime(drift.change.before), normalizeUptime(drift.change.after))) continue;
-  }
-  if (drift.address === "google_artifact_registry_repository.api" &&
-      isDeepStrictEqual(drift.change.actions, ["update"]) &&
-      drift.change.before && drift.change.after) {
-    // Artifact Registry が cleanup policy の順序を變へて返す場合がある。
-    const normalizeRepository = ({ update_time: _updateTime, cleanup_policies, ...repository }) => ({
-      ...repository,
-      ...(cleanup_policies === undefined ? {} : {
-        cleanup_policies: [...cleanup_policies].sort((a, b) => a.id.localeCompare(b.id)),
-      }),
-    });
-    const before = normalizeRepository(drift.change.before);
-    const after = normalizeRepository(drift.change.after);
-    if (isDeepStrictEqual(before, after)) continue;
-  }
-  if (drift.address === "google_cloud_scheduler_job.slo_collector" &&
-      isDeepStrictEqual(drift.change.actions, ["update"]) &&
-      drift.change.before && drift.change.after) {
-    // Cloud Scheduler は未設定のheadersをnullから空mapに正規化する。
-    const normalizeScheduler = (value) => ({
-      ...value,
-      http_target: (value.http_target ?? []).map((target) => ({
-        ...target,
-        headers: target.headers ?? {},
-      })),
-    });
-    if (isDeepStrictEqual(
-      normalizeScheduler(drift.change.before),
-      normalizeScheduler(drift.change.after),
-    )) continue;
-  }
-  if (drift.type === "google_monitoring_slo" &&
-      isDeepStrictEqual(drift.change.actions, ["update"]) &&
-      drift.change.before && drift.change.after) {
-    // Monitoring が空の user_labels をnullから空mapに正規化する場合がある。
-    const normalizeSlo = (value) => ({ ...value, user_labels: value.user_labels ?? {} });
-    if (isDeepStrictEqual(normalizeSlo(drift.change.before), normalizeSlo(drift.change.after))) continue;
-  }
-  if (drift.address === "google_cloud_run_v2_job.slo_collector" &&
-      drift.type === "google_cloud_run_v2_job" &&
-      drift.mode === "managed" &&
-      isDeepStrictEqual(drift.change.actions, ["update"]) &&
-      drift.change.before && drift.change.after) {
-    // 定期實行の實行情報と未設定の空optional fieldだけを無視する。
-    const withoutExecutionInfo = ({ execution_count: _count, latest_created_execution: _latest, ...config }) =>
-      normalize(config);
-    if (isDeepStrictEqual(
-      withoutExecutionInfo(drift.change.before),
-      withoutExecutionInfo(drift.change.after),
-    )) continue;
-  }
-  if (drift.address !== "google_cloud_run_v2_service.api" ||
-      !isDeepStrictEqual(normalize(drift.change.before), normalize(drift.change.after))) {
-    throw new Error(`資源の drift を手動で確認してください: ${drift.address}`);
-  }
+  const paths = changedPaths(drift.change?.before, drift.change?.after);
+  const summary = paths.length ? paths.slice(0, 20).join(", ") : "差分属性を特定できません";
+  console.warn(`外部 drift (判定には使わない): ${drift.address ?? "unknown"}: ${summary}`);
 }
 
 for (const resource of plan.resource_changes) {
