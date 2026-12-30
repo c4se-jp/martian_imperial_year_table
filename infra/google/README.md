@@ -50,8 +50,10 @@ attribute condition で制限します。`production` environment の利用も�
 含め、對應する principal にのみサービスアカウントの `workloadIdentityUser` を付與します。
 デプロイアカウントには state バケットの讀み書き、Artifact Registry への push、
 Cloud Run の更新、實行用サービスアカウントの使用、Hosting のデプロイ、
-plan が參照する IAM・Monitoring 等の讀み取り權限が必要です。權限は可能な限り
-資源單位で付與し、固定鍵を GitHub に保存しないでください。
+plan が參照する IAM・Monitoring 等の讀み取り權限が必要です。保持tagの付替へには
+`artifactregistry.tags.delete` も必要です。[foundation IAM stack](foundation/README.md)で
+repository単位のcustom roleとして付與します。權限は可能な限り資源單位で付與し、
+固定鍵を GitHub に保存しないでください。
 
 PR では OpenTofu の format・validate と plan 檢査の test を實行します。
 deploy job は image を公開する前に、稼働中の digest を使ふ plan でインフラ差分を確認します。
