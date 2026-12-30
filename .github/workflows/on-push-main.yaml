@@ -83,6 +83,14 @@ jobs:
           done
           exit 1
 
+      - name: 公開前の API image を Grype でスキャンする
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: martian-api:ci
+          output-format: table
+          fail-build: false
+          grype-version: v0.124.0
+
       - name: Google Cloudに認證する
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:

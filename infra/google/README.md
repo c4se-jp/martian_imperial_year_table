@@ -80,6 +80,31 @@ main の deploy workflow は全 smoke check の成功後に、確認濟み curr
 keep tag を更新します。
 tag 移動の規則は[image retention 記錄](IMAGE-RETENTION.md)にまとめています。
 
+## イメージの脆弱性スキャン
+
+本番 deploy workflow は公開前の API image を Grype でスキャンし、結果を GitHub Actions の
+ログに出します。脆弱性の檢出は報吿し、スキャン自體が失敗した場合は公開を停止します。
+手許で確認する場合は、Docker と [Grype](https://oss.anchore.com/docs/guides/vulnerability/getting-started/)
+を使ひます。CI と同じ Linux amd64 のイメージをビルドして、公開前に檢査できます。
+
+```sh
+docker build --platform linux/amd64 -f Dockerfile.google -t martian-api:local .
+grype docker:martian-api:local
+```
+
+稼働中のイメージを新しい脆弱性データベースで再檢査するには、Artifact Registry の讀み取り權限で
+認證し、Cloud Run の稼働中 revision の digest を指定します。
+
+```sh
+gcloud auth configure-docker asia-northeast1-docker.pkg.dev
+grype --platform linux/amd64 "registry:${IMAGE_REF}"
+```
+
+`IMAGE_REF` は Registry の完全なイメージ參照に `@sha256:…` を附けたものです。
+Grype のスキャンに Google Cloud のスキャン課金は發生しません。
+Artifact Registry の自動スキャンを停止する場合は、公開後に判明した脆弱性を
+拾ふため、稼働中 digest の定期的な再スキャンが必要です。
+
 ## 手動デプロイ
 
 GitHub Actions による AWS CDK の自動・手動デプロイ workflow は除去しました。
@@ -226,6 +251,7 @@ core module の import を檢證します。
 gcloud auth configure-docker asia-northeast1-docker.pkg.dev --quiet
 docker build --platform linux/amd64 -f Dockerfile.slo \
   -t asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION .
+grype docker:asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION
 docker push asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION
 gcloud artifacts docker images describe \
   asia-northeast1-docker.pkg.dev/PROJECT_ID/martian-api/slo-collector:VERSION \
