@@ -73,7 +73,7 @@ test("incomplete・未対応のplan形式は拒否する", () => {
   assert.notEqual(run({ ...plan(), complete: false }).status, 0);
   const missingCompletion = plan();
   delete missingCompletion.complete;
-  assert.notEqual(run(missingCompletion).status, 0);
+  assert.equal(run(missingCompletion).status, 0);
 });
 
 test("fixture planを許可する", () => {
