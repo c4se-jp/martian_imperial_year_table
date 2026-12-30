@@ -72,11 +72,22 @@ test("公開前の plan と Grype scan を image 公開より先に實行する"
   assert.ok(publish >= 0 && publish < afterPublishPlan, "image 公開後に適用前 plan を作ること");
 });
 
-test("Artifact Registry の更新日時だけの drift を許可し、設定變更や削除は拒否する", () => {
+test("Artifact Registry の policy 順序と更新日時だけの drift を許可し、設定變更や削除は拒否する", () => {
   const address = "google_artifact_registry_repository.api";
-  const before = { update_time: "old", cleanup_policies: [{ action: "KEEP" }] };
-  const after = { ...before, update_time: "new" };
+  const before = {
+    update_time: "old",
+    cleanup_policies: [{ id: "delete-old", action: "DELETE" }, { id: "keep-recent", action: "KEEP" }],
+  };
+  const after = {
+    update_time: "new",
+    cleanup_policies: [{ id: "keep-recent", action: "KEEP" }, { id: "delete-old", action: "DELETE" }],
+  };
   assert.equal(check([], [change(address, before, after)]), 0);
+  assert.notEqual(check([], [change(address, before, {
+    ...after,
+    cleanup_policies: after.cleanup_policies.map((policy) =>
+      policy.id === "keep-recent" ? { ...policy, action: "DELETE" } : policy),
+  })]), 0);
   assert.notEqual(check([], [change(address, before, { ...after, cleanup_policies: [] })]), 0);
   assert.notEqual(check([], [change(address, before, null, ["delete"])]), 0);
   assert.notEqual(check([change(address, before, after)]), 0);

@@ -108,9 +108,15 @@ for (const drift of plan.resource_drift ?? []) {
   if (drift.address === "google_artifact_registry_repository.api" &&
       isDeepStrictEqual(drift.change.actions, ["update"]) &&
       drift.change.before && drift.change.after) {
-    // image の push で變はる computed-only の更新日時だけを無視する。
-    const { update_time: _beforeTime, ...before } = drift.change.before;
-    const { update_time: _afterTime, ...after } = drift.change.after;
+    // Artifact Registry が cleanup policy の順序を變へて返す場合がある。
+    const normalizeRepository = ({ update_time: _updateTime, cleanup_policies, ...repository }) => ({
+      ...repository,
+      ...(cleanup_policies === undefined ? {} : {
+        cleanup_policies: [...cleanup_policies].sort((a, b) => a.id.localeCompare(b.id)),
+      }),
+    });
+    const before = normalizeRepository(drift.change.before);
+    const after = normalizeRepository(drift.change.after);
     if (isDeepStrictEqual(before, after)) continue;
   }
   if (drift.address === "google_cloud_scheduler_job.slo_collector" &&
