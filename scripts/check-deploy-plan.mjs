@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
 const plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
-if (!/^1\.\d+$/.test(plan.format_version ?? "") || plan.complete === false || plan.errored || plan.deferred_changes?.length ||
+if (!/^1\.\d+$/.test(plan.format_version ?? "") ||
+    (plan.complete !== undefined && plan.complete !== true) || plan.errored || plan.deferred_changes?.length ||
     !Array.isArray(plan.resource_changes)) {
   throw new Error("不完整な plan は適用できません");
 }

@@ -70,7 +70,9 @@ test("drift の診斷ログには属性名だけを出し、値を出さない",
 
 test("incomplete・未対応のplan形式は拒否する", () => {
   assert.notEqual(run({ ...plan(), format_version: "2.0" }).status, 0);
-  assert.notEqual(run({ ...plan(), complete: false }).status, 0);
+  for (const complete of [false, null, "false"]) {
+    assert.notEqual(run({ ...plan(), complete }).status, 0);
+  }
   const missingCompletion = plan();
   delete missingCompletion.complete;
   assert.equal(run(missingCompletion).status, 0);
