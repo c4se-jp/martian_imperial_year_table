@@ -141,8 +141,8 @@ resource "google_cloud_run_v2_job_iam_member" "slo_scheduler_invoker" {
 
 resource "google_cloud_scheduler_job" "slo_collector" {
   name             = "martian-slo-collector"
-  description      = "五分窗の外形監視結果を集約してSLO指標を書き込む。"
-  schedule         = "*/5 * * * *"
+  description      = "15分ごとに五分窗の外形監視結果を集約してSLO指標を書き込む。"
+  schedule         = "*/15 * * * *"
   time_zone        = "Etc/UTC"
   region           = var.region
   attempt_deadline = "320s"
@@ -203,14 +203,14 @@ resource "google_monitoring_alert_policy" "slo_collector_absent" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "SLO集約指標が15分以上屆いてゐません。Cloud Scheduler、Cloud Run Job、Monitoring API の狀態を確認してください。Job 復舊後に補完できる缺けた窗は直近 24 時閒分までです。それより古い窗は補完されず、30 日 SLO のデータ被覆に穴が殘るため、十分な被覆が戾るまで SLO 値を可用性の判定に使はないでください。"
+    content   = "SLO集約指標が30分以上屆いてゐません。Cloud Scheduler、Cloud Run Job、Monitoring API の狀態を確認してください。Job 復舊後に補完できる缺けた窗は直近 24 時閒分までです。それより古い窗は補完されず、30 日 SLO のデータ被覆に穴が殘るため、十分な被覆が戾るまで SLO 値を可用性の判定に使はないでください。"
   }
 
   conditions {
-    display_name = "SLO collector metric absent for 15 minutes"
+    display_name = "SLO collector metric absent for 30 minutes"
     condition_absent {
       filter   = "resource.type=\"global\" AND metric.type=\"${google_monitoring_metric_descriptor.slo_window_good.type}\" AND metric.label.service=\"${each.key}\""
-      duration = "900s"
+      duration = "1800s"
 
       aggregations {
         alignment_period   = "300s"

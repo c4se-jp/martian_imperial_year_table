@@ -79,7 +79,7 @@ Cloud Monitoring API の讀み取り範圍は `(startTime, endTime]` のため�
 
 6 地點すべての値が一意に決まらない窗は成功率から除外せず、不良として記錄する。
 測定値が缺けた窗や checker 數が 6 以外の窗も同じ扱ひにする。入力缺損は別の alert で
-通知する。集約器が停止して指標が 15 分以上出ない場合は metric-absence alert で通知する。
+通知する。集約器は15分ごとに起動し、停止して指標が 30 分以上出ない場合は metric-absence alert で通知する。各起動で最大6個の5分窗を補完するため、通常時も全窗を記錄する。指標反映の遲れは最長でおよそ15分となる。
 Job 復舊後は、最後に記錄した窗の次から順に未處理窗を補完する。古い point の書き込みと
 再處理量を抑へるため、補完は直近 24 時閒に限る。それより長い停止では
 古い窗を埋め直せず、30 日 SLO のデータ被覆に穴が殘る。停止アラートが出た場合は、
@@ -97,7 +97,7 @@ Monitoring API の應答に `executionErrors` または `unreachable` があれ�
 `check_passed` を讀み、Cloud Monitoring の BOOL custom metric を書く。
 集約良好指標を SLO に、入力完全性指標を缺損通知に使ふ。
 `Dockerfile.slo` で專用 image を作り、API image の自動更新から分離する。
-`slo.tf` には 2 つの custom service と 99%・30 日 SLO、metric descriptor、5 分閒隔の
+`slo.tf` には 2 つの custom service と 99%・30 日 SLO、metric descriptor、15 分閒隔の
 Cloud Scheduler、Cloud Run Job、實行用と起動用 service account、IAM、缺損・停止 alert を定義した。
 
 設定追加は現在の deploy plan checker が拒否するため、自動 deploy の許可範圍を擴げず、
