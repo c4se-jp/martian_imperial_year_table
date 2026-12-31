@@ -175,7 +175,7 @@ resource "google_monitoring_alert_policy" "slo_data_incomplete" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "SLOの5分窗で6地点すべての明確な測定値を取得できませんでした。外形監視とSLO集約Jobのログを確認してください。"
+    content   = "SLOの5分窗で6地點すべての明確な測定値を取得できませんでした。外形監視とSLO集約Jobのログを確認してください。"
   }
 
   conditions {
